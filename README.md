@@ -1,84 +1,59 @@
-# PBAC: policy-based access control and expense approvals
+# PBAC: expense approvals behind one permission
 
-A Django app with policy-based access control and an expense approval workflow (approve, reject, cancel). Custom email-based users, role permissions, approval state transitions and database indexes for the expense queries.
+A small Django app. Staff expenses wait in a list, and only a user with the `can_approve_expense` permission can approve or reject them.
 
-## Tech Stack
+## What it does
 
-| Layer | Technology |
-|-------|-----------|
-| Framework | Django 5.x |
-| Database | SQLite (the only engine configured in settings.py) |
-| Auth | Custom User Model (AbstractBaseUser) |
-| Permissions | Django's built-in permission framework + custom policies |
-| Templates | Django Template Language |
+- **Sign-in by email.** A custom user model and login backend replace Django's usernames.
+- **One permission guards the decision.** A signed-in user without it gets a 403. A visitor is sent to the login page.
+- **A decision is final.** Only a pending expense can be approved or rejected.
+- **Password reset** uses Django's own flow and templates.
+- **Records are entered in the Django admin**: users, staff profiles, customers and expenses.
 
-## Features
+## What it does not do
 
-- **Custom User Model** — Email-based authentication replacing Django's default username system
-- **Role-Based Access** — Staff, Customer, and Admin roles with Django's `PermissionsMixin`
-- **Expense Approval Workflow** — Status transitions: Pending → Approved/Rejected → Reimbursed
-- **Custom Permissions** — `can_approve_expense` permission for fine-grained authorization
-- **Database Indexing** — Compound indexes on status/date and staff/status for query optimization
-- **Password Recovery** — Full password reset flow with email confirmation
+- It does not save who approved an expense, or when.
+- An approver can approve their own expense.
+- Every signed-in user sees every expense.
+- `Reimbursed` exists as a status, but no screen sets it outside the admin.
+- The access rule is a Django permission. There is no separate policy engine.
+- The settings are for local use: `DEBUG` is on and the secret key is the development one.
 
-## Architecture and data models
+## Data model
 
 ```mermaid
 erDiagram
     CustomUser ||--o| Staff : has_profile
-    CustomUser ||--o| Customer : has_profile
-    CustomUser ||--o{ Expenses : creates
-    Staff ||--o{ Expenses : reviews
-    Customer ||--o{ Expenses : incurs
+    Staff ||--o{ Expenses : claims
+    Customer |o--o{ Expenses : linked_to
 ```
 
-- **CustomUser** — Email-based auth with `CustomUserManager`
-- **Staff** — Employee profiles linked to users (employee_id, position, hire_date)
-- **Customer** — External customer records
-- **Expenses** — Financial records with 4-state status workflow and audit timestamps
-
-## Quick Start
+## Run it
 
 ```bash
-# Clone
 git clone https://github.com/fardanahmed/pbac.git
 cd pbac
-
-# Virtual environment
 python -m venv venv
-source venv/bin/activate  # Linux/macOS
-venv\Scripts\activate     # Windows
-
-# Install dependencies
+source venv/bin/activate      # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-
-# Run migrations
 python manage.py migrate
-
-# Create admin user
 python manage.py createsuperuser
-
-# Start server
-python manage.py runserver
+python manage.py runserver    # http://127.0.0.1:8000
 ```
 
-## Project Structure
+Sign in at `/admin/` to add staff and expenses, and to give a user the approval permission.
 
+## Tests
+
+```bash
+python manage.py test
 ```
-pbac/
-├── accounts/
-│   ├── models.py        # CustomUser, Staff, Customer, Expenses
-│   ├── backends.py      # Custom authentication backend
-│   ├── views.py         # Auth and expense views
-│   └── migrations/      # Database migrations
-├── config/
-│   ├── settings.py      # Django settings
-│   ├── urls.py          # URL routing
-│   └── wsgi.py          # WSGI entry point
-├── templates/           # HTML templates (login, expense views)
-├── manage.py
-└── requirements.txt
-```
+
+Six tests cover the email login, the redirect for visitors, the 403 without the permission, approving, rejecting, and that a decision cannot be changed.
+
+## Stack
+
+Python, Django 5.2, SQLite, Django templates.
 
 ## License
 
