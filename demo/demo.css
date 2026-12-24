@@ -18,7 +18,14 @@
 .badges small { font-size: 0.875rem; }
 .badges p { max-width: 34rem; color: var(--soft); font-size: 0.9375rem; }
 
-.first { max-width: 40rem; margin-inline: max(1rem, (100% - 66rem) / 2) auto; }
+.waiting { width: 100%; margin-top: 2.5rem; background: var(--sheet); border-collapse: collapse; }
+.waiting caption { margin-bottom: 0.5rem; font-size: 1.125rem; font-weight: 700; text-align: left; }
+.waiting th { color: var(--soft); font-size: 0.875rem; font-weight: 400; text-align: left; }
+.waiting :is(th, td) { padding: 0.625rem 1rem; }
+.waiting tr + tr, .waiting tbody { border-top: 1px solid var(--line); }
+.waiting td:nth-child(2) { font-weight: 700; font-variant-numeric: tabular-nums; }
+.waiting .state { white-space: nowrap; }
+.waiting small { display: block; color: var(--soft); font-size: 0.875rem; }
 .first h1 + p { margin-top: 0.75rem; text-wrap: pretty; }
 .first ol { display: grid; gap: 0.5rem; margin-top: 1.5rem; padding-left: 1.25rem; list-style: decimal; }
 #loading { margin-top: 2rem; }
@@ -32,6 +39,10 @@ progress[hidden] { display: none; }
 @media (min-width: 52rem) {
   .badges .wrap { grid-template-columns: 34rem 1fr; }
   .badges h2 { grid-column: 1 / -1; }
+  /* The claims stand next to the text, as high as all of it. */
+  .first { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 28rem); column-gap: 4rem; }
+  .first > * { grid-column: 1; }
+  .first > .waiting { grid-area: 1 / 2 / span 5; align-self: start; margin-top: 0; }
 }
 @media (max-width: 44rem) {
   /* Once somebody is picked, a phone needs the room for the app. */
