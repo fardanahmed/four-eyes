@@ -1,6 +1,7 @@
 const app = document.getElementById('app');
 const badges = [...document.querySelectorAll('[data-email]')];
 const loading = document.getElementById('loading');
+const bar = loading.querySelector('progress');
 const firstScreen = [...app.childNodes];
 const firstTitle = document.title;
 
@@ -11,10 +12,10 @@ let last = 0;
 worker.onerror = (event) => failed(event.message);
 worker.onmessage = ({ data }) => {
   if (data.failed) return failed(data.failed);
+  if (data.loaded) return void (bar.value = data.loaded);
   if (data.step) {
-    loading.querySelector('progress').value = data.step + 1;
-    loading.querySelector('p').textContent = loading.dataset[`step${data.step}`];
-    if (data.step === 3) loading.querySelector('progress').hidden = true;
+    loading.querySelector('p').textContent = loading.dataset[data.step];
+    bar.hidden = data.step === 'ready';
     return;
   }
   const { resolve, reject } = waiting.get(data.id);
@@ -24,7 +25,7 @@ worker.onmessage = ({ data }) => {
 
 function failed(reason) {
   console.error(reason ?? 'The worker did not load.');
-  loading.querySelector('progress').hidden = true;
+  bar.hidden = true;
   loading.querySelector('p').textContent = loading.dataset.failed;
 }
 

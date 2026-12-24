@@ -62,9 +62,10 @@ def add_app():
 
 def add_page():
     from accounts.management.commands.demo import PEOPLE
-    size = sum(len(gzip.compress(path.read_bytes())) for path in OUT.rglob('*') if path.is_file())
+    downloads = [path.read_bytes() for path in OUT.rglob('*') if path.is_file()]
+    size = {'megabytes': round(sum(len(gzip.compress(data)) for data in downloads) / 1e6), 'bytes': sum(map(len, downloads))}
     page = Engine().from_string((HERE / 'index.html').read_text('utf-8'))
-    (OUT / 'index.html').write_text(page.render(Context({'people': PEOPLE, 'megabytes': round(size / 1e6)})), 'utf-8')
+    (OUT / 'index.html').write_text(page.render(Context({'people': PEOPLE, **size})), 'utf-8')
     for name in ['demo.js', 'demo.css', 'worker.js']:
         shutil.copy(HERE / name, OUT)
     shutil.copytree(ROOT / 'static', OUT / 'static')
