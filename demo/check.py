@@ -27,12 +27,39 @@ def serve():
     return f'http://127.0.0.1:{server.server_port}/'
 
 
+# Words broken in the middle, and values cut off in their field.
+UNREADABLE = r'''() => {
+    const found = [], texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange();
+    while (texts.nextNode()) {
+        const text = texts.currentNode;
+        if (!text.parentElement.checkVisibility()) continue;
+        for (const { 0: word, index } of text.data.matchAll(/[\p{L}\p{N}]+/gu)) {
+            range.setStart(text, index);
+            range.setEnd(text, index + word.length);
+            const lines = [...range.getClientRects()].filter(({ width }) => width > 1).map(({ top }) => Math.round(top));
+            if (new Set(lines).size > 1) found.push(word);
+        }
+    }
+    const pen = document.createElement('canvas').getContext('2d');
+    for (const field of document.querySelectorAll('[type=date], [type=number]')) {
+        const { font, fontSize, paddingLeft, paddingRight } = getComputedStyle(field);
+        pen.font = font;
+        // The calendar sign and the arrows need about one letter.
+        const needs = pen.measureText(field.value).width + parseFloat(fontSize);
+        if (needs > field.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight)) found.push(field.id);
+    }
+    return found;
+}'''
+
+
 def check(page, name, shots=None):
     width = page.viewport_size['width']
     found = Axe().run(page)
     assert not found.violations_count, f'{name} at {width}: {found.generate_report()}'
     wide = page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
     assert wide <= 0, f'{name} is {wide} px too wide at {width}'
+    unreadable = page.evaluate(UNREADABLE)
+    assert not unreadable, f'{name} at {width}: {unreadable}'
     if shots:
         page.screenshot(path=f'{shots}/{name}-{width}.png', full_page=True)
 
@@ -170,7 +197,7 @@ def large_letters(playwright, address, shots):
     check(page, 'large-first', shots)
     page.get_by_role('button', name='Amir').click()
     page.get_by_role('link', name='Add an expense').click(timeout=180_000)
-    page.get_by_label('Amount').fill('5')
+    page.get_by_label('Amount').fill('1234.50')
     page.get_by_label('Date').fill(page.evaluate("new Date().toLocaleDateString('sv')"))
     page.get_by_label('What was it for?').fill('دفتر کے لیے کاغذ.')
     check(page, 'large-form', shots)
