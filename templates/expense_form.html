@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+
+{% block title %}Add an expense{% endblock %}
+
+{% block content %}
+<div class="head"><h1>Add an expense</h1></div>
+<form class="form" method="post">
+    {% csrf_token %}
+    {% include '_fields.html' %}
+    <button class="btn">Send for approval</button>
+</form>
+{% endblock %}

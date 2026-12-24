@@ -1,5 +1,9 @@
+from decimal import Decimal
+
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin, BaseUserManager
-from django.db import models
+from django.core.exceptions import PermissionDenied
+from django.core.validators import MinValueValidator
+from django.db import models, transaction
 from django.utils import timezone
 
 class CustomUserManager(BaseUserManager):
@@ -40,6 +44,9 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = []
 
+    def get_full_name(self):
+        return f'{self.first_name} {self.last_name}'.strip()
+
     def __str__(self):
         return self.email
     
@@ -55,14 +62,7 @@ class Staff(models.Model):
     position = models.CharField(max_length=100)
     
     def __str__(self):
-        if self.user.first_name and self.user.last_name:
-            return f"{self.user.first_name} {self.user.last_name}"
-        elif self.user.first_name:
-            return self.user.first_name
-        elif self.user.last_name:
-            return self.user.last_name
-        else:
-            return f"{self.user.email} ({self.employee_id})"
+        return self.user.get_full_name() or f"{self.user.email} ({self.employee_id})"
 
 class Customer(models.Model):
     name = models.CharField(max_length=100)
@@ -74,6 +74,10 @@ class Customer(models.Model):
     def __str__(self):
         return self.name
 
+class StaleExpense(Exception):
+    """Somebody else acted on this expense first."""
+
+
 class Expenses(models.Model):
     STATUS_CHOICES = [
         ('pending', 'Pending'),
@@ -82,9 +86,10 @@ class Expenses(models.Model):
         ('reimbursed', 'Reimbursed'),
     ]
     
+    # PROTECT: removing a person must not erase the money they claimed.
     staff = models.ForeignKey(
         'Staff', 
-        on_delete=models.CASCADE, 
+        on_delete=models.PROTECT, 
         related_name='expenses'
     )
     customer = models.ForeignKey(
@@ -94,7 +99,7 @@ class Expenses(models.Model):
         blank=True, 
         null=True
     )
-    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    amount = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))])
     description = models.TextField()
     date_incurred = models.DateField(db_index=True)
     status = models.CharField(
@@ -116,7 +121,62 @@ class Expenses(models.Model):
         ]
         permissions = [
             ("can_approve_expense", "Can approve expense"),
+            ("can_reimburse_expense", "Can reimburse expense"),
         ]
     
+    # action: (status it needs, status it gives, permission it needs)
+    ACTIONS = {
+        'approve': ('pending', 'approved', 'accounts.can_approve_expense'),
+        'reject': ('pending', 'rejected', 'accounts.can_approve_expense'),
+        'reimburse': ('approved', 'reimbursed', 'accounts.can_reimburse_expense'),
+    }
+
+    def why_not(self, user, action):
+        """The reason this user may not do this, or an empty string. Superusers follow the same rules."""
+        needs, _, permission = self.ACTIONS[action]
+        if self.status != needs:
+            return f'This expense is {self.get_status_display().lower()}.'
+        if not user.has_perm(permission):
+            return 'You do not have the permission for this.'
+        if self.staff.user_id == user.pk:
+            return 'This is your own expense. Someone else has to decide.'
+        if action == 'reimburse' and self.events.filter(action='approve', actor=user).exists():
+            return 'You approved this expense. Someone else has to pay it.'
+        return ''
+
+    def act(self, user, action, note=''):
+        reason = self.why_not(user, action)
+        if reason:
+            raise (StaleExpense if self.status != self.ACTIONS[action][0] else PermissionDenied)(reason)
+        needs, gives, _ = self.ACTIONS[action]
+        with transaction.atomic():
+            # The filter on status decides who wins when two people press a button at once.
+            if not Expenses.objects.filter(pk=self.pk, status=needs).update(status=gives, updated_at=timezone.now()):
+                raise StaleExpense('Someone else just decided on this expense.')
+            self.events.create(actor=user, action=action, note=note)
+        self.refresh_from_db()
+
     def __str__(self):
         return f"Expense of ${self.amount} by {self.staff} on {self.date_incurred}"
+
+
+class ExpenseEvent(models.Model):
+    """One line of an expense's history. Lines are added, never changed."""
+    ACTION_CHOICES = [
+        ('submit', 'Submitted'),
+        ('approve', 'Approved'),
+        ('reject', 'Rejected'),
+        ('reimburse', 'Reimbursed'),
+    ]
+
+    expense = models.ForeignKey(Expenses, on_delete=models.CASCADE, related_name='events')
+    actor = models.ForeignKey(CustomUser, on_delete=models.PROTECT, related_name='+')
+    action = models.CharField(max_length=10, choices=ACTION_CHOICES)
+    note = models.CharField(max_length=300, blank=True)
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['at', 'id']
+
+    def __str__(self):
+        return f'{self.get_action_display()} by {self.actor}'
