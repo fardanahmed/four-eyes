@@ -12,8 +12,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
           cache: pip
@@ -25,3 +25,46 @@ jobs:
           SECRET_KEY: only-for-this-check-0123456789-abcdefghijklmnopqrstuvwxyz
           ALLOWED_HOSTS: example.com
         run: python manage.py check --deploy
+
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: '**/requirements.txt'
+      - run: pip install -r requirements.txt -r demo/requirements.txt
+      - run: playwright install --with-deps --only-shell chromium
+      - run: python demo/build.py
+      - run: python demo/check.py
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: dist
+
+  publish:
+    needs: [test, demo]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: '**/requirements.txt'
+      - run: pip install -r demo/requirements.txt
+      - run: playwright install --with-deps --only-shell chromium
+      - name: Walk through the published demo
+        run: python demo/check.py --address "${{ steps.deploy.outputs.page_url }}"

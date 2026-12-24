@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Four Eyes, live demo</title>
+    <meta name="description" content="An expense app where nobody can approve their own claim. Try all four roles in your browser, without an account.">
+    <link rel="stylesheet" href="static/app.css">
+    <link rel="stylesheet" href="demo.css">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%230b5d4a' d='M2 1h12v14l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5z'/%3E%3Cpath stroke='%23fff' stroke-width='1.5' fill='none' d='m5 7 2 2 4-4'/%3E%3C/svg%3E">
+    <script src="demo.js" type="module"></script>
+</head>
+<body>
+    <section class="badges" aria-labelledby="who">
+        <div class="wrap">
+            <h2 id="who">Who are you?</h2>
+            <ul>
+                {% for email, first, last, position, permission in people %}
+                <li><button type="button" data-email="{{ email }}" aria-pressed="false"><b>{{ first }}</b> <small>{% if permission == 'can_approve_expense' %}approves{% elif permission == 'can_reimburse_expense' %}pays{% else %}claims{% endif %}</small></button></li>
+                {% endfor %}
+            </ul>
+            <p>A demo with made-up people. It runs in your browser, and what you enter stays in this tab. Reload to start over. <a href="https://github.com/fardanahmed/four-eyes">See the code</a></p>
+        </div>
+    </section>
+    <div id="app">
+        <main class="wrap first">
+            <h1>Nobody approves their own expense</h1>
+            <p>Pick a badge above. You can change it at any time and see the same page as someone else.</p>
+            <ol>
+                <li><b>Be Amir</b> and send in an expense.</li>
+                <li><b>Be Bilal</b> and approve it. Then try to approve his own team lunch.</li>
+                <li><b>Be Noor</b> and pay Amir back.</li>
+            </ol>
+            <div id="loading"
+                 data-step1="Python is here. Unpacking the app."
+                 data-step2="Starting the app: a new database, four people, six expenses."
+                 data-step3="Ready. Pick a badge."
+                 data-failed="The demo could not start. It needs an up-to-date browser and about {{ megabytes }} MB of data. The code link above shows how to run it on your own computer.">
+                <progress max="4" value="1" aria-label="Loading"></progress>
+                <p role="status">Loading Python and the app, about {{ megabytes }} MB. You can pick a badge already.</p>
+            </div>
+            <noscript><p class="note error">The demo needs JavaScript. The app itself does not: the code link above shows how to run it.</p></noscript>
+        </main>
+    </div>
+</body>
+</html>
