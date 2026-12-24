@@ -14,7 +14,7 @@
 }
 .badges button:hover { border-color: var(--ink); }
 .badges button:disabled { opacity: 0.6; cursor: default; }
-.badges button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.badges button[aria-pressed=true] { background: var(--main); border-color: var(--main); color: #fff; }
 .badges b, .badges small { display: block; }
 .badges small { font-size: 0.875rem; }
 .badges p { max-width: 34rem; color: var(--soft); font-size: 0.9375rem; }
@@ -27,6 +27,9 @@
 .waiting b { display: block; font-variant-numeric: tabular-nums; }
 .waiting small { display: block; color: var(--soft); font-size: 0.875rem; }
 .first h1 + p { margin-top: 0.75rem; text-wrap: pretty; }
+/* The one thing to press on the first screen. */
+#start { min-height: 3.25rem; margin-top: 1.5rem; padding-inline: 1.75rem; justify-self: start; font-size: 1.125rem; }
+#start:disabled { display: none; }
 .first ol { display: grid; gap: 0.5rem; margin-top: 1.5rem; padding-left: 1.25rem; list-style: decimal; }
 #loading { margin-top: 2rem; }
 progress { display: block; width: 100%; height: 0.75rem; margin-bottom: 0.5rem; appearance: none; background: var(--sheet); border: 0; }
@@ -42,7 +45,7 @@ progress[hidden] { display: none; }
   /* The claims stand next to the text, as high as all of it. */
   .first { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 28rem); column-gap: 4rem; }
   .first > * { grid-column: 1; }
-  .first > .waiting { grid-area: 1 / 2 / span 5; align-self: start; margin-top: 0; }
+  .first > .waiting { grid-area: 1 / 2 / span 6; align-self: start; margin-top: 0; }
 }
 @media (max-width: 44rem) {
   /* Once somebody is picked, a phone needs the room for the app. */

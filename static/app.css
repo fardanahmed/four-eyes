@@ -28,11 +28,11 @@ a { color: var(--main); text-underline-offset: 0.2em; }
 .wrap { width: min(66rem, 100% - 2rem); margin-inline: auto; }
 main { padding-block: 2.5rem 5rem; }
 
-.top { background: var(--ink); color: #fff; }
+.top { background: #f2f6f4; border-bottom: 1px solid var(--line); }
 .top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.25rem; min-height: 3.75rem; padding-block: 0.5rem; }
-.top a, .top button { color: #fff; }
+.top a, .top button { color: inherit; }
 .top .name { margin-right: auto; font-size: 1.125rem; font-weight: 700; text-decoration: none; }
-.top .who { max-width: 14rem; overflow: hidden; color: #b9cbc4; text-overflow: ellipsis; white-space: nowrap; }
+.top .who { max-width: 14rem; overflow: hidden; color: var(--soft); text-overflow: ellipsis; white-space: nowrap; }
 .plain { padding: 0.5rem 0; background: none; border: 0; font: inherit; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 
 .btn {

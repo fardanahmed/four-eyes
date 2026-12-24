@@ -1,5 +1,6 @@
 const app = document.getElementById('app');
 const badges = [...document.querySelectorAll('[data-email]')];
+const start = document.getElementById('start');
 const loading = document.getElementById('loading');
 const bar = loading.querySelector('progress');
 const firstScreen = [...app.childNodes];
@@ -25,7 +26,7 @@ worker.onmessage = ({ data }) => {
 
 /** Without the worker no badge does anything any more. */
 function stopped(reason) {
-  badges.forEach((badge) => (badge.disabled = true));
+  [start, ...badges].forEach((button) => (button.disabled = true));
   failed(reason);
 }
 
@@ -80,6 +81,8 @@ for (const badge of badges) {
     show(call('become', badge.dataset.email, here()));
   };
 }
+
+start.onclick = () => badges[0].click();
 
 addEventListener('hashchange', () => {
   if (badges.some((badge) => badge.getAttribute('aria-pressed') === 'true')) show(call('visit', 'GET', here()));
