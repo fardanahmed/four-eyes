@@ -1,12 +1,17 @@
 from decimal import Decimal
 
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin, BaseUserManager
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models, transaction
+from django.db.models.functions import Lower
 from django.utils import timezone
 
 class CustomUserManager(BaseUserManager):
+
+    def get_by_natural_key(self, email):
+        # Nobody thinks of Amir@ and amir@ as two addresses.
+        return self.get(email__iexact=email)
 
     def create_user(self, email, password=None, **extra_fields):
         if not email:
@@ -44,6 +49,11 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = []
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(Lower('email'), name='one_account_per_email', violation_error_message='There is an account with this email already.'),
+        ]
+
     def get_full_name(self):
         return f'{self.first_name} {self.last_name}'.strip()
 
@@ -78,6 +88,11 @@ class StaleExpense(Exception):
     """Somebody else acted on this expense first."""
 
 
+def not_in_the_future(day):
+    if day > timezone.localdate():
+        raise ValidationError('This date is in the future.')
+
+
 class Expenses(models.Model):
     STATUS_CHOICES = [
         ('pending', 'Pending'),
@@ -86,7 +101,7 @@ class Expenses(models.Model):
         ('reimbursed', 'Reimbursed'),
     ]
     
-    # PROTECT: removing a person must not erase the money they claimed.
+    # PROTECT: removing a person or a customer must not change what was claimed.
     staff = models.ForeignKey(
         'Staff', 
         on_delete=models.PROTECT, 
@@ -94,14 +109,14 @@ class Expenses(models.Model):
     )
     customer = models.ForeignKey(
         'Customer', 
-        on_delete=models.SET_NULL, 
+        on_delete=models.PROTECT, 
         related_name='customer_expenses', 
         blank=True, 
         null=True
     )
     amount = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))])
     description = models.TextField()
-    date_incurred = models.DateField(db_index=True)
+    date_incurred = models.DateField(db_index=True, validators=[not_in_the_future])
     status = models.CharField(
         max_length=10, 
         choices=STATUS_CHOICES, 
@@ -140,8 +155,11 @@ class Expenses(models.Model):
             return 'You do not have the permission for this.'
         if self.staff.user_id == user.pk:
             return 'This is your own expense. Someone else has to decide.'
-        if action == 'reimburse' and self.events.filter(action='approve', actor=user).exists():
+        did = self.events.filter(actor=user).values_list('action', flat=True)
+        if action == 'reimburse' and 'approve' in did:
             return 'You approved this expense. Someone else has to pay it.'
+        if action != 'reimburse' and 'submit' in did:
+            return 'You entered this expense. Someone else has to decide.'
         return ''
 
     def act(self, user, action, note=''):

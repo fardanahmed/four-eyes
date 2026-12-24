@@ -10,12 +10,13 @@ A Django app for claiming money back. Staff send in an expense, someone else app
 
 | Step | Permission | Also needed |
 | --- | --- | --- |
-| Approve or reject | `can_approve_expense` | It is not your own expense. A rejection needs a reason. |
+| Approve or reject | `can_approve_expense` | It is not your own expense, and you did not enter it for someone. A rejection needs a reason. |
 | Mark as paid back | `can_reimburse_expense` | It is not your own expense, and you did not approve it. |
 
 - **They live in one place.** `Expenses.why_not()` decides, and the pages and the buttons both ask it. Superusers follow the same rules.
 - **A decision is final.** The update only goes through while the status is still the old one, so when two people press a button at once, one wins and the other is told.
-- **Everything is on record.** Each step is saved with who did it, when, and their note. The Django admin can read the history but not change it, and it cannot change a status.
+- **Everything is on record.** Each step is saved with who did it, when, and their note. An expense cannot be edited after it was sent in, not even in the Django admin, so people decide on what was really claimed.
+- **A double click is one claim.** The same amount, date and text from the same person is refused while the first one stands.
 - **You see what is yours.** Staff see their own expenses. Approvers and payers see all of them. Someone else's expense answers 404, not 403.
 
 ## Try it
@@ -49,7 +50,7 @@ For a real start, use `python manage.py createsuperuser` instead of `demo`, and 
 python manage.py test
 ```
 
-25 tests cover the rules, two people deciding at the same moment, who sees what, the forms and the admin. They run on every change.
+29 tests cover the rules, two people deciding at the same moment, who sees what, the forms and the admin. They run on every change.
 
 So does a walk through the live demo in a real browser: all the roles, on a computer and a phone, with an accessibility scan of every page. To build and check the demo yourself:
 
@@ -62,13 +63,13 @@ python demo/check.py
 
 ## Running it for real
 
-Set `SECRET_KEY` and `ALLOWED_HOSTS` (separated by spaces). Without `SECRET_KEY` the app runs in local mode, with debug pages on. With it, HTTPS is required and cookies are secure. Set `TIME_ZONE` to where the office is, for example `Asia/Karachi`. It decides which day is today, and a receipt dated later than today is refused. Without it the day is counted in UTC. Password reset needs Django's `EMAIL_HOST` settings, and the server has to serve the files from `collectstatic`.
+Set `SECRET_KEY` and `ALLOWED_HOSTS` (separated by spaces). Without `SECRET_KEY` the app runs in local mode, with debug pages on. With it, HTTPS is required and cookies are secure. That expects a proxy in front that sets `X-Forwarded-Proto` itself. Set `TIME_ZONE` to where the office is, for example `Asia/Karachi`. It decides which day is today, and a receipt dated later than today is refused. Without it the day is counted in UTC. Password reset needs Django's `EMAIL_HOST` settings, and the server has to serve the files from `collectstatic`.
 
-Not built: receipt uploads, more than one currency, and approval limits by amount. The database is SQLite.
+Not built: receipt uploads, more than one currency, approval limits by amount, and a limit on wrong passwords. The database is SQLite.
 
 ## Stack
 
-Python, Django 5.2, SQLite, Django templates, plain CSS. The live demo adds Pyodide and about a hundred lines of JavaScript; the app itself has none.
+Python, Django 5.2 LTS, SQLite, Django templates, plain CSS. The live demo adds Pyodide and about a hundred lines of JavaScript; the app itself has none.
 
 ## License
 

@@ -79,9 +79,13 @@ def expense_create(request):
     form = ExpenseForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
         with transaction.atomic():
-            form.instance.staff = staff
-            expense = form.save()
-            expense.events.create(actor=request.user, action='submit')
-        messages.success(request, 'Sent for approval.')
-        return redirect('expense_detail', expense.id)
+            # A double click sends the same form twice. One claim is one payment.
+            if staff.expenses.filter(**form.cleaned_data).exclude(status='rejected').exists():
+                form.add_error(None, 'You already sent this one in. If it is a second one, say so in “What was it for?”.')
+            else:
+                form.instance.staff = staff
+                expense = form.save()
+                expense.events.create(actor=request.user, action='submit')
+                messages.success(request, 'Sent for approval.')
+                return redirect('expense_detail', expense.id)
     return render(request, 'expense_form.html', {'form': form})
