@@ -173,14 +173,14 @@ def large_letters(playwright, address, shots):
     page.get_by_label('What was it for?').fill('دفتر کے لیے کاغذ.')
     check(page, 'large-form', shots)
     page.get_by_role('button', name='Send for approval').click()
-    # The full stop ends the sentence, so in Urdu it stands on the left.
-    stop, start = page.get_by_text('دفتر کے لیے').evaluate('''(node) => [-1, 0].map((at) => {
-        const text = node.firstChild, range = document.createRange(), from = at < 0 ? text.length - 1 : 0;
+    # The full stop ends the sentence, so in Urdu it stands to the left of the last letter. The two are always on one line.
+    letter, stop = page.get_by_text('دفتر کے لیے').evaluate('''(node) => [2, 1].map((back) => {
+        const text = node.firstChild, range = document.createRange(), from = text.data.trimEnd().length - back;
         range.setStart(text, from);
         range.setEnd(text, from + 1);
         return range.getBoundingClientRect().left;
     })''')
-    assert stop < start, f'The full stop is at {stop}, the first letter at {start}'
+    assert stop < letter, f'The full stop is at {stop}, the last letter at {letter}'
     check(page, 'large-detail', shots)
     page.get_by_role('link', name='All expenses').click()
     expect(page.locator('.rows')).to_be_visible()
