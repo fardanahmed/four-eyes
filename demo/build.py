@@ -68,7 +68,7 @@ def add_page():
     size = {'megabytes': round(sum(len(gzip.compress(data)) for data in downloads) / 1e6), 'bytes': sum(map(len, downloads))}
     page = Engine().from_string((HERE / 'index.html').read_text('utf-8'))
     (OUT / 'index.html').write_text(page.render(Context({'people': PEOPLE, 'waiting': waiting, **size})), 'utf-8')
-    for name in ['demo.js', 'demo.css', 'worker.js']:
+    for name in ['demo.js', 'demo.css', 'worker.js', 'og.png']:
         shutil.copy(HERE / name, OUT)
     shutil.copytree(ROOT / 'static', OUT / 'static')
 

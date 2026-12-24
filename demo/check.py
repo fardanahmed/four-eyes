@@ -107,6 +107,16 @@ def walk(browser, address, width, height, shots):
     page.close()
 
 
+def shared(browser, address):
+    """A link in a chat shows a title, a sentence and a picture."""
+    page = browser.new_page()
+    page.goto(address)
+    tags = {name: page.locator(f'meta[property="og:{name}"]').get_attribute('content') for name in ['title', 'description', 'url', 'image']}
+    assert all(tags.values()), tags
+    picture = page.request.get(address + tags['image'].rsplit('/', 1)[1])
+    assert picture.headers['content-type'] == 'image/png', picture.status
+
+
 if __name__ == '__main__':
     options = argparse.ArgumentParser(description=__doc__)
     options.add_argument('--address')
@@ -116,5 +126,6 @@ if __name__ == '__main__':
         browser = playwright.chromium.launch()
         for width, height in [(1440, 900), (390, 844)]:
             walk(browser, options.address or serve(), width, height, options.shots)
+        shared(browser, options.address or serve())
         browser.close()
     print('The demo works.')
