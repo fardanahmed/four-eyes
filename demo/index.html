@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="demo.css">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%230b5d4a' d='M2 1h12v14l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5z'/%3E%3Cpath stroke='%23fff' stroke-width='1.5' fill='none' d='m5 7 2 2 4-4'/%3E%3C/svg%3E">
     <script src="demo.js" type="module"></script>
-    <noscript><style>.badges :is(h2, ul), #loading { display: none; }</style></noscript>
+    <noscript><style>.badges :is(h2, ul), #start, #loading { display: none; }</style></noscript>
 </head>
 <body>
     <section class="badges" aria-labelledby="who">
@@ -34,7 +34,8 @@
         <main class="wrap first">
             <noscript><p class="note error">The demo needs JavaScript. The app itself does not: the code link above shows how to run it.</p></noscript>
             <h1>Nobody approves their own expense</h1>
-            <p>Four Eyes is an expense app where a second person has to approve every claim, and a third one pays it. Pick a badge above to try it. You can change it at any time.</p>
+            <p>Four Eyes is an expense app where a second person has to approve every claim, and a third one pays it. Be Amir first, then pick another badge above whenever you like.</p>
+            <button type="button" class="btn" id="start">Start the demo</button>
             <ol>
                 <li><b>Be Amir</b> and send in an expense.</li>
                 <li><b>Be Bilal</b> and approve it. Then try to approve his own team lunch.</li>
@@ -47,8 +48,8 @@
                 <progress max="{{ bytes }}" value="0" aria-label="Loading"></progress>
                 <p role="status">Loading Python and the app, about {{ megabytes }} MB. You can pick a badge already.</p>
             </div>
-            <section class="waiting" aria-labelledby="start">
-                <h2 id="start">Waiting when you start</h2>
+            <section class="waiting" aria-labelledby="waits">
+                <h2 id="waits">Waiting when you start</h2>
                 <ul>
                     {% for claim in waiting %}
                     <li><p>{{ claim.what }}<small>{{ claim.who }}</small></p><p><b>${{ claim.amount }}</b> {% if claim.approved %}<span class="state approved">Waits for payment</span>{% else %}<span class="state pending">Waits for approval</span>{% endif %}</p></li>

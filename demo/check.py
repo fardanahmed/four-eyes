@@ -57,8 +57,9 @@ def walk(browser, address, width, height, shots):
     expect(page.get_by_role('banner')).to_have_text('Four Eyes')
     expect(page.get_by_role('region', name='Waiting when you start').get_by_role('listitem')).to_have_count(4)
     look('first')
-    # A badge can be picked before Python is there.
-    be('Amir')
+    # The big button picks the first badge, also before Python is there.
+    page.get_by_role('button', name='Start the demo').click()
+    expect(page.get_by_role('button', name='Amir')).to_have_attribute('aria-pressed', 'true')
     expect(page.get_by_role('heading', name='Expenses')).to_be_visible(timeout=180_000)
     print(f'{width}: ready after {time.monotonic() - started:.1f} s')
     after_loading = len(requests)
@@ -144,6 +145,7 @@ def broken(browser, address):
         expect(page.locator('#loading [role=status]'), file).to_contain_text('could not start', timeout=60_000)
         expect(page.get_by_role('link', name='See the code'), file).to_be_visible()
         expect(badge, file).to_be_disabled()
+        expect(page.get_by_role('button', name='Start the demo'), file).to_be_hidden()
         page.context.close()
 
 
