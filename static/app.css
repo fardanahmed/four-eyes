@@ -108,6 +108,8 @@ label { display: block; margin-bottom: 0.3rem; font-weight: 600; }
 input, select, textarea {
   width: 100%; min-height: 2.75rem; padding: 0.5rem 12px; background: #fff; border: 1px solid #6d8078; border-radius: 0.375rem; color: inherit; font: inherit;
 }
+/* The whole date, also with large letters on the narrowest phone. */
+[type=date] { font-size: min(1em, 10vw); }
 .help { color: var(--soft); font-size: 0.9375rem; }
 .help ul { padding-left: 1.125rem; list-style: disc; }
 .errorlist { color: var(--rejected); font-weight: 600; }
