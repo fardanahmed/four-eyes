@@ -20,6 +20,12 @@ A Django app for claiming money back. Staff send in an expense, someone else app
 
 ## Try it
 
+**[Open the live demo](https://fardanahmed.github.io/four-eyes/).** Pick one of four people, then send in, approve, reject or pay. No account and no password. The first visit loads about 8 MB.
+
+It is the app in this repository, not a copy. Django runs inside your browser on [Pyodide](https://pyodide.org), with its own SQLite database, so what you enter stays in your tab. [demo/browser.py](demo/browser.py) is all that sits between the page and the app.
+
+To run it on your own computer:
+
 ```bash
 git clone https://github.com/fardanahmed/four-eyes.git
 cd four-eyes
@@ -43,17 +49,26 @@ For a real start, use `python manage.py createsuperuser` instead of `demo`, and 
 python manage.py test
 ```
 
-24 tests cover the rules, two people deciding at the same moment, who sees what, the forms and the admin. They run on every change.
+25 tests cover the rules, two people deciding at the same moment, who sees what, the forms and the admin. They run on every change.
+
+So does a walk through the live demo in a real browser: all the roles, on a computer and a phone, with an accessibility scan of every page. To build and check the demo yourself:
+
+```bash
+pip install -r demo/requirements.txt
+playwright install chromium
+python demo/build.py    # writes dist/
+python demo/check.py
+```
 
 ## Running it for real
 
-Set `SECRET_KEY` and `ALLOWED_HOSTS` (separated by spaces). Without `SECRET_KEY` the app runs in local mode, with debug pages on. With it, HTTPS is required and cookies are secure. Password reset needs Django's `EMAIL_HOST` settings, and the server has to serve the files from `collectstatic`.
+Set `SECRET_KEY` and `ALLOWED_HOSTS` (separated by spaces). Without `SECRET_KEY` the app runs in local mode, with debug pages on. With it, HTTPS is required and cookies are secure. Set `TIME_ZONE` to where the office is, for example `Asia/Karachi`. It decides which day is today, and a receipt dated later than today is refused. Without it the day is counted in UTC. Password reset needs Django's `EMAIL_HOST` settings, and the server has to serve the files from `collectstatic`.
 
 Not built: receipt uploads, more than one currency, and approval limits by amount. The database is SQLite.
 
 ## Stack
 
-Python, Django 5.2, SQLite, Django templates, plain CSS.
+Python, Django 5.2, SQLite, Django templates, plain CSS. The live demo adds Pyodide and about a hundred lines of JavaScript; the app itself has none.
 
 ## License
 

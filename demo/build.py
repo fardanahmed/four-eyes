@@ -1,0 +1,81 @@
+"""Builds the browser demo from this repository into dist/. Needs requirements.txt installed: python demo/build.py"""
+import base64
+import gzip
+import hashlib
+import io
+import os
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import zipfile
+from pathlib import Path
+from urllib.request import urlopen
+
+import django
+from django.template import Context, Engine
+
+ROOT = Path(__file__).resolve().parent.parent
+HERE, OUT = ROOT / 'demo', ROOT / 'dist'
+sys.path.insert(0, str(ROOT))
+
+# Python for the browser: the npm package, with the checksum npm publishes for it.
+PYODIDE = 'https://registry.npmjs.org/pyodide/-/pyodide-314.0.8.tgz'
+PYODIDE_SHA512 = '74Wq1kXOC+CCEzAfxuRAO701nAcCMLjf8NrwvWpu8S41dVMXwXmLQ05dYB+F4e46AdnGo0oq7YHSVUpHsoarLQ=='
+PYODIDE_FILES = ['pyodide.mjs', 'pyodide.asm.mjs', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json']
+
+
+def add_python():
+    with urlopen(PYODIDE, timeout=60) as response:
+        data = response.read()
+    if base64.b64encode(hashlib.sha512(data).digest()).decode() != PYODIDE_SHA512:
+        raise SystemExit('The Pyodide download does not match its checksum.')
+    (OUT / 'pyodide').mkdir()
+    with tarfile.open(fileobj=io.BytesIO(data)) as package:
+        for name in PYODIDE_FILES:
+            (OUT / 'pyodide' / name).write_bytes(package.extractfile(f'package/{name}').read())
+
+
+def wanted(name):
+    """Leaves out what this app never opens in the browser: translations, maps and the admin's own scripts."""
+    if any(part in name for part in ('__pycache__', '.dist-info/', 'contrib/gis/', 'contrib/admin/static/')):
+        return False
+    return '/locale/' not in name or '/en/' in name or name.endswith('.py')
+
+
+def add_app():
+    with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(OUT / 'app.zip', 'w', zipfile.ZIP_DEFLATED) as app:
+        # tzdata: a browser has no time zones for Python to read.
+        subprocess.check_call([sys.executable, '-m', 'pip', 'download', '-q', '--only-binary', ':all:', '--disable-pip-version-check',
+                               '-d', folder, '-r', ROOT / 'requirements.txt', 'tzdata'])
+        for file in sorted(Path(folder).glob('*.whl')):
+            with zipfile.ZipFile(file) as wheel:
+                for name in filter(wanted, wheel.namelist()):
+                    app.writestr(name, wheel.read(name))
+        for folder in ['accounts', 'config', 'templates']:
+            for path in sorted((ROOT / folder).rglob('*.*')):
+                if wanted(name := path.relative_to(ROOT).as_posix()):
+                    app.write(path, name)
+        app.write(HERE / 'browser.py', 'browser.py')
+
+
+def add_page():
+    from accounts.management.commands.demo import PEOPLE
+    size = sum(len(gzip.compress(path.read_bytes())) for path in OUT.rglob('*') if path.is_file())
+    page = Engine().from_string((HERE / 'index.html').read_text('utf-8'))
+    (OUT / 'index.html').write_text(page.render(Context({'people': PEOPLE, 'megabytes': round(size / 1e6)})), 'utf-8')
+    for name in ['demo.js', 'demo.css', 'worker.js']:
+        shutil.copy(HERE / name, OUT)
+    shutil.copytree(ROOT / 'static', OUT / 'static')
+
+
+if __name__ == '__main__':
+    os.environ['DJANGO_SETTINGS_MODULE'] = 'config.settings'
+    django.setup()
+    shutil.rmtree(OUT, ignore_errors=True)
+    OUT.mkdir()
+    add_python()
+    add_app()
+    add_page()
+    print(f'Built {OUT}. Any static server can show it.')
