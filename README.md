@@ -1,8 +1,8 @@
-# PBAC: expense approvals where no one can approve their own
+# Four Eyes: expense approvals where no one can approve their own
 
-[![CI](https://github.com/fardanahmed/pbac/actions/workflows/ci.yml/badge.svg)](https://github.com/fardanahmed/pbac/actions/workflows/ci.yml)
+[![CI](https://github.com/fardanahmed/four-eyes/actions/workflows/ci.yml/badge.svg)](https://github.com/fardanahmed/four-eyes/actions/workflows/ci.yml)
 
-A Django app for claiming money back. Staff send in an expense, someone else approves it, and a third person pays it.
+A Django app for claiming money back. Staff send in an expense, someone else approves it, and a third person pays it. The name is the business rule: every payment is seen by more than one pair of eyes. It used to be called PBAC.
 
 ![An expense waiting for a decision, shown as a receipt next to the approve and reject buttons](docs/decide.png)
 
@@ -21,8 +21,8 @@ A Django app for claiming money back. Staff send in an expense, someone else app
 ## Try it
 
 ```bash
-git clone https://github.com/fardanahmed/pbac.git
-cd pbac
+git clone https://github.com/fardanahmed/four-eyes.git
+cd four-eyes
 python -m venv venv
 source venv/bin/activate      # Windows: venv\Scripts\activate
 pip install -r requirements.txt

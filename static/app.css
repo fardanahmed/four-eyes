@@ -109,7 +109,9 @@ input, select, textarea {
 .errorlist { color: var(--rejected); font-weight: 600; }
 .pair { display: flex; flex-wrap: wrap; gap: 0.625rem; }
 .gate { max-width: 25rem; margin: min(9vh, 5rem) auto 0; }
-.gate h1 { margin-bottom: 1rem; }
+.gate h1 { margin-bottom: 0.25rem; }
+.gate > p + .form { margin-top: 1.25rem; }
+.gate > h1 + .form { margin-top: 1rem; }
 
 @media (min-width: 52rem) {
   .detail { grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); gap: 3rem; }

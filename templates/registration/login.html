@@ -4,7 +4,8 @@
 
 {% block content %}
 <div class="gate">
-    <h1>Expense approvals</h1>
+    <h1>Four Eyes</h1>
+    <p>Send in an expense. Someone else approves it, and a third person pays it.</p>
     <form class="form" method="post">
         {% csrf_token %}
         {% include '_fields.html' %}

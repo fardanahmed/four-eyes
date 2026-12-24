@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}Expenses{% endblock %} | Expense approvals</title>
+    <title>{% block title %}Expenses{% endblock %} | Four Eyes</title>
     <link rel="stylesheet" href="{% static 'app.css' %}">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%230b5d4a' d='M2 1h12v14l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5z'/%3E%3Cpath stroke='%23fff' stroke-width='1.5' fill='none' d='m5 7 2 2 4-4'/%3E%3C/svg%3E">
 </head>
@@ -11,7 +11,7 @@
     {% if user.is_authenticated %}
     <header class="top">
         <div class="wrap">
-            <a class="name" href="{% url 'expense_list' %}">Expense approvals</a>
+            <a class="name" href="{% url 'expense_list' %}">Four Eyes</a>
             <span class="who">{{ user.email }}</span>
             {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
             <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="plain">Log out</button></form>
