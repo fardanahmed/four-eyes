@@ -49,6 +49,8 @@ def walk(browser, address, width, height, shots):
 
     started = time.monotonic()
     page.goto(address)
+    expect(page.get_by_role('banner')).to_have_text('Four Eyes')
+    expect(page.get_by_role('table', name='Waiting when you start').locator('tbody tr')).to_have_count(4)
     look('first')
     # A badge can be picked before Python is there.
     be('Amir')

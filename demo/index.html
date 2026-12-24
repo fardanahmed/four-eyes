@@ -19,13 +19,14 @@
                 <li><button type="button" data-email="{{ email }}" aria-pressed="false"><b>{{ first }}</b> <small>{% if permission == 'can_approve_expense' %}approves{% elif permission == 'can_reimburse_expense' %}pays{% else %}claims{% endif %}</small></button></li>
                 {% endfor %}
             </ul>
-            <p>A demo with made-up people. It runs in your browser, and what you enter stays in this tab. Reload to start over. <a href="https://github.com/fardanahmed/four-eyes">See the code</a></p>
+            <p>A demo with made-up people. It runs in your browser, and what you enter stays in this tab. Reload to start over. <a href="https://github.com/fardanahmed/four-eyes">See the code</a> or <a href="https://fardanahmed.github.io/projects/four-eyes/">read about the project</a>.</p>
         </div>
     </section>
     <div id="app">
+        <header class="top"><div class="wrap"><span class="name">Four Eyes</span></div></header>
         <main class="wrap first">
             <h1>Nobody approves their own expense</h1>
-            <p>Pick a badge above. You can change it at any time and see the same page as someone else.</p>
+            <p>Four Eyes is an expense app where a second person has to approve every claim, and a third one pays it. Pick a badge above to try it. You can change it at any time.</p>
             <ol>
                 <li><b>Be Amir</b> and send in an expense.</li>
                 <li><b>Be Bilal</b> and approve it. Then try to approve his own team lunch.</li>
@@ -38,6 +39,15 @@
                 <progress max="{{ bytes }}" value="0" aria-label="Loading"></progress>
                 <p role="status">Loading Python and the app, about {{ megabytes }} MB. You can pick a badge already.</p>
             </div>
+            <table class="waiting">
+                <caption>Waiting when you start</caption>
+                <thead><tr><th scope="col">Claim</th><th scope="col">Amount</th><th scope="col">Waits for</th></tr></thead>
+                <tbody>
+                    {% for claim in waiting %}
+                    <tr><td>{{ claim.what }}<small>{{ claim.who }}</small></td><td>${{ claim.amount }}</td><td class="state {% if claim.approved %}approved{% else %}pending{% endif %}">{% if claim.approved %}Payment{% else %}Approval{% endif %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
             <noscript><p class="note error">The demo needs JavaScript. The app itself does not: the code link above shows how to run it.</p></noscript>
         </main>
     </div>

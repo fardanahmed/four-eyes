@@ -61,11 +61,13 @@ def add_app():
 
 
 def add_page():
-    from accounts.management.commands.demo import PEOPLE
+    from accounts.management.commands.demo import EXPENSES, PEOPLE
+    names = {email.split('@')[0]: f'{first} {last}' for email, first, last, *_ in PEOPLE}
+    waiting = [{'who': names[who], 'amount': amount, 'what': what, 'approved': bool(steps)} for who, amount, what, _, steps in EXPENSES if len(steps) < 2 and 'reject' not in str(steps)]
     downloads = [path.read_bytes() for path in OUT.rglob('*') if path.is_file()]
     size = {'megabytes': round(sum(len(gzip.compress(data)) for data in downloads) / 1e6), 'bytes': sum(map(len, downloads))}
     page = Engine().from_string((HERE / 'index.html').read_text('utf-8'))
-    (OUT / 'index.html').write_text(page.render(Context({'people': PEOPLE, **size})), 'utf-8')
+    (OUT / 'index.html').write_text(page.render(Context({'people': PEOPLE, 'waiting': waiting, **size})), 'utf-8')
     for name in ['demo.js', 'demo.css', 'worker.js']:
         shutil.copy(HERE / name, OUT)
     shutil.copytree(ROOT / 'static', OUT / 'static')
