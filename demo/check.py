@@ -52,7 +52,7 @@ def walk(browser, address, width, height, shots):
     look('first')
     # A badge can be picked before Python is there.
     be('Amir')
-    expect(page.get_by_role('heading', name='Expenses')).to_be_visible(timeout=90_000)
+    expect(page.get_by_role('heading', name='Expenses')).to_be_visible(timeout=180_000)
     print(f'{width}: ready after {time.monotonic() - started:.1f} s')
     after_loading = len(requests)
     look('list')

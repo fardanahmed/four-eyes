@@ -32,11 +32,10 @@
                 <li><b>Be Noor</b> and pay Amir back.</li>
             </ol>
             <div id="loading"
-                 data-step1="Python is here. Unpacking the app."
-                 data-step2="Starting the app: a new database, four people, six expenses."
-                 data-step3="Ready. Pick a badge."
+                 data-starting="Everything is here. Starting the app: a new database, four people, six expenses."
+                 data-ready="Ready. Pick a badge."
                  data-failed="The demo could not start. It needs an up-to-date browser and about {{ megabytes }} MB of data. The code link above shows how to run it on your own computer.">
-                <progress max="4" value="1" aria-label="Loading"></progress>
+                <progress max="{{ bytes }}" value="0" aria-label="Loading"></progress>
                 <p role="status">Loading Python and the app, about {{ megabytes }} MB. You can pick a badge already.</p>
             </div>
             <noscript><p class="note error">The demo needs JavaScript. The app itself does not: the code link above shows how to run it.</p></noscript>

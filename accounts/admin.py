@@ -53,15 +53,15 @@ class ExpensesAdmin(admin.ModelAdmin):
     list_display = ('staff', 'amount', 'date_incurred', 'status', 'customer', 'created_at')
     list_filter = ('status', 'date_incurred', 'created_at')
     search_fields = ('staff__user__email', 'description', 'customer__name')
-    # Status changes go through Expenses.act, so the rules and the history cannot be skipped here.
+    # An expense can be entered here for someone, but not changed afterwards: people decide on what was sent in.
+    # The status only moves through Expenses.act, so the rules and the history cannot be skipped.
     readonly_fields = ('status', 'created_at', 'updated_at')
     inlines = [HistoryInline]
     date_hierarchy = 'date_incurred'
     list_per_page = 25
 
-    def get_readonly_fields(self, request, obj=None):
-        decided = obj and obj.status != 'pending'
-        return self.readonly_fields + (('staff', 'customer', 'amount', 'description', 'date_incurred') if decided else ())
+    def has_change_permission(self, request, obj=None):
+        return obj is None and super().has_change_permission(request)
 
     def has_delete_permission(self, request, obj=None):
         return False

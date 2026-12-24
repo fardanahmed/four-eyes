@@ -3,10 +3,11 @@ from io import StringIO
 from unittest.mock import patch
 
 from django.contrib.auth.models import Permission
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management import CommandError, call_command
 from django.db.models import ProtectedError
 from django.test import TestCase, override_settings
+from django.test.utils import override_script_prefix
 from django.urls import reverse
 from django.utils import timezone
 
@@ -67,6 +68,12 @@ class RuleTests(Setup):
         Staff.objects.create(user=boss, employee_id='boss', hire_date=date(2025, 1, 1), position='Owner')
         with self.assertRaises(PermissionDenied):
             self.claim(boss).act(boss, 'approve')
+
+    def test_whoever_entered_it_for_someone_cannot_decide(self):
+        self.expense.events.create(actor=self.approver, action='submit')
+        self.assertEqual(self.press(self.approver, 'approve').status_code, 403)
+        self.press(self.both, 'approve')
+        self.assertEqual(self.expense.status, 'approved')
 
     def test_whoever_approved_cannot_also_pay(self):
         self.press(self.both, 'approve')
@@ -150,6 +157,16 @@ class PageTests(Setup):
         made = Expenses.objects.get(description='Parking')
         self.assertEqual((made.staff.user, made.status, made.events.get().action), (self.employee, 'pending', 'submit'))
 
+    def test_a_double_click_is_one_claim(self):
+        self.client.force_login(self.employee)
+        data = {'amount': '12.40', 'date_incurred': timezone.localdate(), 'description': 'Parking'}
+        self.client.post(reverse('expense_create'), data)
+        self.assertContains(self.client.post(reverse('expense_create'), data), 'already sent this one in')
+        self.press(self.approver, 'reject', Expenses.objects.get(description='Parking'))
+        self.client.force_login(self.employee)
+        self.client.post(reverse('expense_create'), data)
+        self.assertEqual(Expenses.objects.filter(description='Parking').count(), 2)
+
     def test_bad_input_is_refused(self):
         self.client.force_login(self.employee)
         good = {'amount': '12.40', 'date_incurred': timezone.localdate(), 'description': 'Bad'}
@@ -182,17 +199,33 @@ class AccountTests(Setup):
         self.client.post(reverse('logout'))
         self.assertEqual(self.client.get(reverse('expense_list')).status_code, 302)
 
+    def test_capitals_in_an_email_do_not_matter(self):
+        login = {'username': 'Employee@Example.com', 'password': 'test-pass-1'}
+        self.assertRedirects(self.client.post(reverse('login'), login), reverse('expense_list'))
+        with self.assertRaises(ValidationError):
+            CustomUser(email='EMPLOYEE@example.com', password='x').full_clean()
+
+    def test_it_works_below_a_path(self):
+        with override_script_prefix('/app/'):
+            self.assertTrue(self.client.get('/expenses/').headers['Location'].startswith('/app/login/'))
+            self.client.force_login(self.employee)
+            self.assertContains(self.client.get('/expenses/999/'), 'href="/app/"', status_code=404)
+
     def test_the_admin_cannot_skip_the_rules(self):
         boss = CustomUser.objects.create_superuser('boss@example.com', 'test-pass-1')
         self.client.force_login(boss)
         url = reverse('admin:accounts_expenses_change', args=[self.expense.id])
         self.assertEqual(self.client.get(url).status_code, 200)
-        self.client.post(url, {
-            'status': 'approved', 'staff': self.expense.staff_id, 'amount': '25.00', 'description': 'Taxi', 'date_incurred': '2025-02-01',
+        changed = {
+            'status': 'approved', 'staff': self.payer.staff_profile.pk, 'amount': '2500.00', 'description': 'Taxi', 'date_incurred': '2025-02-01',
             'events-TOTAL_FORMS': 0, 'events-INITIAL_FORMS': 0,
-        })
+        }
+        self.assertEqual(self.client.post(url, changed).status_code, 403)
+        self.client.post(reverse('admin:accounts_expenses_add'), changed)
+        entered = Expenses.objects.get(amount=2500)
+        self.assertEqual((entered.status, entered.events.get().actor), ('pending', boss))
         self.expense.refresh_from_db()
-        self.assertEqual(self.expense.status, 'pending')
+        self.assertEqual((self.expense.status, self.expense.staff, self.expense.amount), ('pending', self.employee.staff_profile, 25))
 
     def test_the_admin_can_add_staff(self):
         self.client.force_login(CustomUser.objects.create_superuser('boss@example.com', 'test-pass-1'))
