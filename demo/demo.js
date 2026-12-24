@@ -9,9 +9,9 @@ const worker = new Worker('worker.js', { type: 'module' });
 const waiting = new Map();
 let last = 0;
 
-worker.onerror = (event) => failed(event.message);
+worker.onerror = (event) => stopped(event.message);
 worker.onmessage = ({ data }) => {
-  if (data.failed) return failed(data.failed);
+  if (data.failed) return stopped(data.failed);
   if (data.loaded) return void (bar.value = data.loaded);
   if (data.step) {
     loading.querySelector('p').textContent = loading.dataset[data.step];
@@ -23,8 +23,17 @@ worker.onmessage = ({ data }) => {
   data.error ? reject(new Error(data.error)) : resolve(data);
 };
 
+/** Without the worker no badge does anything any more. */
+function stopped(reason) {
+  badges.forEach((badge) => (badge.disabled = true));
+  failed(reason);
+}
+
 function failed(reason) {
   console.error(reason ?? 'The worker did not load.');
+  // Back to the first screen with nobody signed in, so the message and the link to the code are there to see.
+  press();
+  app.replaceChildren(...firstScreen);
   bar.hidden = true;
   loading.querySelector('p').textContent = loading.dataset.failed;
 }
@@ -43,8 +52,8 @@ async function show(call) {
   const answer = await call.catch(failed);
   if (!answer) return;
   const { url, html } = answer;
-  if (url.startsWith('/login/')) {
-    // Logged out. The badges are the way back in, there is no password to type.
+  if (/^\/(admin\/)?login\//.test(url)) {
+    // Logged out, or an address that needs another sign-in. The badges are the way back in, there is no password to type.
     press();
     document.title = firstTitle;
     app.replaceChildren(...firstScreen);

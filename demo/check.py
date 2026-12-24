@@ -27,6 +27,16 @@ def serve():
     return f'http://127.0.0.1:{server.server_port}/'
 
 
+def check(page, name, shots=None):
+    width = page.viewport_size['width']
+    found = Axe().run(page)
+    assert not found.violations_count, f'{name} at {width}: {found.generate_report()}'
+    wide = page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
+    assert wide <= 0, f'{name} is {wide} px too wide at {width}'
+    if shots:
+        page.screenshot(path=f'{shots}/{name}-{width}.png', full_page=True)
+
+
 def walk(browser, address, width, height, shots):
     page = browser.new_page(viewport={'width': width, 'height': height})
     requests, problems = [], []
@@ -35,12 +45,7 @@ def walk(browser, address, width, height, shots):
     page.on('pageerror', lambda error: problems.append(str(error)))
 
     def look(name):
-        found = Axe().run(page)
-        assert not found.violations_count, f'{name} at {width}: {found.generate_report()}'
-        wide = page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
-        assert wide <= 0, f'{name} is {wide} px too wide at {width}'
-        if shots:
-            page.screenshot(path=f'{shots}/{name}-{width}.png', full_page=True)
+        check(page, name, shots)
 
     def be(name):
         badge = page.get_by_role('button', name=name)
@@ -50,7 +55,7 @@ def walk(browser, address, width, height, shots):
     started = time.monotonic()
     page.goto(address)
     expect(page.get_by_role('banner')).to_have_text('Four Eyes')
-    expect(page.get_by_role('table', name='Waiting when you start').locator('tbody tr')).to_have_count(4)
+    expect(page.get_by_role('region', name='Waiting when you start').get_by_role('listitem')).to_have_count(4)
     look('first')
     # A badge can be picked before Python is there.
     be('Amir')
@@ -100,6 +105,12 @@ def walk(browser, address, width, height, shots):
     page.get_by_role('button', name='Log out').click()
     expect(page.get_by_role('heading', name='Nobody approves')).to_be_visible()
 
+    # An address from somewhere else. The admin has its own sign-in, which nobody can use here.
+    page.evaluate("location.hash = '/admin/'")
+    page.get_by_role('button', name='Amir').click()
+    expect(page.get_by_role('heading', name='Nobody approves')).to_be_visible()
+    expect(page.get_by_role('button', name='Amir')).to_have_attribute('aria-pressed', 'false')
+
     host = urlsplit(address).netloc
     assert {urlsplit(url).netloc for url in requests} <= {host, ''}, f'Other hosts were asked: {requests}'
     assert len(requests) == after_loading, f'Asked the network after loading: {requests[after_loading:]}'
@@ -117,6 +128,66 @@ def shared(browser, address):
     assert picture.headers['content-type'] == 'image/png', picture.status
 
 
+def broken(browser, address):
+    """One file does not come, after a badge was picked on a phone. The page says so and shows the way to the code."""
+    for file in ['worker.js', 'app.zip', 'pyodide.asm.wasm']:
+        page = browser.new_page(viewport={'width': 390, 'height': 844})
+        asked = []
+        page.context.route(f'**/{file}', asked.append)
+        page.goto(address)
+        badge = page.get_by_role('button', name='Amir')
+        badge.click()
+        while not asked:
+            page.wait_for_timeout(50)
+        for route in asked:
+            route.fulfill(status=404)
+        expect(page.locator('#loading [role=status]'), file).to_contain_text('could not start', timeout=60_000)
+        expect(page.get_by_role('link', name='See the code'), file).to_be_visible()
+        expect(badge, file).to_be_disabled()
+        page.context.close()
+
+
+def no_script(browser, address):
+    """Nothing here works without JavaScript, so nothing here may look as if it did."""
+    context = browser.new_context(viewport={'width': 280, 'height': 653}, java_script_enabled=False)
+    page = context.new_page()
+    page.goto(address)
+    expect(page.locator('noscript p')).to_be_in_viewport()
+    expect(page.get_by_role('button')).to_have_count(0)
+    expect(page.locator('#loading')).to_be_hidden()
+    assert page.evaluate('document.documentElement.scrollWidth') <= 280
+    context.close()
+
+
+def large_letters(playwright, address, shots):
+    """An old narrow phone, letters set twice as large in the browser, and somebody who writes Urdu."""
+    browser = playwright.chromium.launch(args=['--blink-settings=defaultFontSize=32'])
+    page = browser.new_page(viewport={'width': 280, 'height': 653})
+    page.goto(address)
+    assert page.evaluate('getComputedStyle(document.documentElement).fontSize') == '32px'
+    check(page, 'large-first', shots)
+    page.get_by_role('button', name='Amir').click()
+    page.get_by_role('link', name='Add an expense').click(timeout=180_000)
+    page.get_by_label('Amount').fill('5')
+    page.get_by_label('Date').fill(page.evaluate("new Date().toLocaleDateString('sv')"))
+    page.get_by_label('What was it for?').fill('دفتر کے لیے کاغذ.')
+    check(page, 'large-form', shots)
+    page.get_by_role('button', name='Send for approval').click()
+    # The full stop ends the sentence, so in Urdu it stands on the left.
+    stop, start = page.get_by_text('دفتر کے لیے').evaluate('''(node) => [-1, 0].map((at) => {
+        const text = node.firstChild, range = document.createRange(), from = at < 0 ? text.length - 1 : 0;
+        range.setStart(text, from);
+        range.setEnd(text, from + 1);
+        return range.getBoundingClientRect().left;
+    })''')
+    assert stop < start, f'The full stop is at {stop}, the first letter at {start}'
+    check(page, 'large-detail', shots)
+    page.get_by_role('link', name='All expenses').click()
+    expect(page.locator('.rows')).to_be_visible()
+    check(page, 'large-list', shots)
+    browser.close()
+
+
 if __name__ == '__main__':
     options = argparse.ArgumentParser(description=__doc__)
     options.add_argument('--address')
@@ -126,6 +197,10 @@ if __name__ == '__main__':
         browser = playwright.chromium.launch()
         for width, height in [(1440, 900), (390, 844)]:
             walk(browser, options.address or serve(), width, height, options.shots)
-        shared(browser, options.address or serve())
+        address = options.address or serve()
+        shared(browser, address)
+        broken(browser, address)
+        no_script(browser, address)
         browser.close()
+        large_letters(playwright, address, options.shots)
     print('The demo works.')

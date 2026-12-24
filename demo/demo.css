@@ -1,7 +1,7 @@
 /* Only the frame around the app. The app keeps its own app.css. */
 .badges { background: var(--sheet); }
 .badges .wrap { display: grid; gap: 0.75rem 2rem; padding-block: 1rem; }
-.badges ul { display: flex; gap: 0.5rem; }
+.badges ul { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .badges li { flex: 1 1 0; max-width: 8.5rem; }
 .badges button {
   position: relative; width: 100%; padding: 1.25rem 0.25rem 0.5rem;
@@ -13,18 +13,18 @@
   background: var(--sheet); border-radius: 1rem;
 }
 .badges button:hover { border-color: var(--ink); }
+.badges button:disabled { opacity: 0.6; cursor: default; }
 .badges button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
 .badges b, .badges small { display: block; }
 .badges small { font-size: 0.875rem; }
 .badges p { max-width: 34rem; color: var(--soft); font-size: 0.9375rem; }
 
-.waiting { width: 100%; margin-top: 2.5rem; background: var(--sheet); border-collapse: collapse; }
-.waiting caption { margin-bottom: 0.5rem; font-size: 1.125rem; font-weight: 700; text-align: left; }
-.waiting th { color: var(--soft); font-size: 0.875rem; font-weight: 400; text-align: left; }
-.waiting :is(th, td) { padding: 0.625rem 1rem; }
-.waiting tr + tr, .waiting tbody { border-top: 1px solid var(--line); }
-.waiting td:nth-child(2) { font-weight: 700; font-variant-numeric: tabular-nums; }
-.waiting .state { white-space: nowrap; }
+.waiting { margin-top: 2.5rem; }
+.waiting ul { margin-top: 0.75rem; background: var(--sheet); }
+.waiting li { display: flex; flex-wrap: wrap; gap: 0 1rem; padding: 0.625rem 1rem; }
+.waiting li + li { border-top: 1px solid var(--line); }
+.waiting p { flex: 1 1 9rem; }
+.waiting b { display: block; font-variant-numeric: tabular-nums; }
 .waiting small { display: block; color: var(--soft); font-size: 0.875rem; }
 .first h1 + p { margin-top: 0.75rem; text-wrap: pretty; }
 .first ol { display: grid; gap: 0.5rem; margin-top: 1.5rem; padding-left: 1.25rem; list-style: decimal; }

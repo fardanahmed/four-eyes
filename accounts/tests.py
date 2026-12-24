@@ -174,6 +174,12 @@ class PageTests(Setup):
             self.assertEqual(self.client.post(reverse('expense_create'), good | wrong).status_code, 200)
         self.assertFalse(Expenses.objects.filter(description='Bad').exists())
 
+    def test_a_slip_in_the_year_is_noticed(self):
+        self.client.force_login(self.employee)
+        page = self.client.post(reverse('expense_create'), {'amount': '9.50', 'date_incurred': '0027-01-05', 'description': 'Train'})
+        self.assertContains(page, 'more than five years ago')
+        self.assertFalse(Expenses.objects.filter(description='Train').exists())
+
     @override_settings(TIME_ZONE='Asia/Karachi')
     def test_today_follows_the_time_zone(self):
         # Half past one in the morning on the 25th in Karachi, still the 24th in UTC.
