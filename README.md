@@ -50,7 +50,7 @@ For a real start, use `python manage.py createsuperuser` instead of `demo`, and 
 python manage.py test
 ```
 
-29 tests cover the rules, two people deciding at the same moment, who sees what, the forms and the admin. They run on every change.
+30 tests cover the rules, two people deciding at the same moment, who sees what, the forms and the admin. They run on every change.
 
 So does a walk through the live demo in a real browser: all the roles, on a computer and a phone, with an accessibility scan of every page. To build and check the demo yourself:
 
