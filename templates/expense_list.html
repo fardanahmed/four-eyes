@@ -1,115 +1,42 @@
 {% extends 'base.html' %}
-
-{% block title %}Expense List - PBAC{% endblock %}
+{% load humanize %}
 
 {% block content %}
-<div class="card">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
-        <h1 style="color: #333; margin: 0;">Expense Management</h1>
-        <div>
-            <a href="/admin/accounts/expenses/add/" class="btn btn-primary">
-                <span style="margin-right: 0.5rem;">+</span>Add New Expense
-            </a>
-        </div>
-    </div>
-
-    {% if expenses %}
-    <div class="table-responsive">
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Staff Member</th>
-                    <th>Amount</th>
-                    <th>Description</th>
-                    <th>Date</th>
-                    <th>Customer</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for expense in expenses %}
-                <tr>
-                    <td>
-                        <div style="font-weight: 500;">{{ expense.staff }}</div>
-                        <div style="font-size: 12px; color: #666;">{{ expense.staff.position }}</div>
-                    </td>
-                    <td>
-                        <span style="font-weight: 600; color: #28a745;">${{ expense.amount }}</span>
-                    </td>
-                    <td>
-                        <div style="max-width: 200px;">
-                            {{ expense.description|truncatechars:60 }}
-                        </div>
-                    </td>
-                    <td>
-                        <div>{{ expense.date_incurred|date:"M d, Y" }}</div>
-                        {% if expense.created_at %}
-                        <div style="font-size: 12px; color: #666;">
-                            Created: {{ expense.created_at|date:"M d" }}
-                        </div>
-                        {% endif %}
-                    </td>
-                    <td>
-                        {% if expense.customer %}
-                        <div style="font-weight: 500;">{{ expense.customer.name }}</div>
-                        <div style="font-size: 12px; color: #666;">{{ expense.customer.email }}</div>
-                        {% else %}
-                        <span style="color: #999; font-style: italic;">No customer</span>
-                        {% endif %}
-                    </td>
-                    <td>
-                        <span class="status-badge status-{{ expense.status }}">
-                            {{ expense.get_status_display }}
-                        </span>
-                    </td>
-                    <td>
-                        {% if expense.status == 'pending' and perms.accounts.can_approve_expense %}
-                        <a href="{% url 'approve_expense' expense.id %}" class="btn btn-success"
-                            style="font-size: 12px; padding: 6px 12px;">
-                            Approve
-                        </a>
-                        {% elif expense.status == 'pending' %}
-                        <span style="color: #ffc107; font-size: 12px;">Pending Approval</span>
-                        {% else %}
-                        <span style="color: #666; font-size: 12px;">{{ expense.get_status_display }}</span>
-                        {% endif %}
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-
-    <div style="margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #e9ecef;">
-        <div style="display: flex; justify-content: space-between; align-items: center; color: #666; font-size: 14px;">
-            <span>Total expenses: {{ expenses|length }}</span>
-            <span style="font-weight: 600; color: #28a745;">
-                Total amount: ${{ total_amount|floatformat:2 }}
-            </span>
-        </div>
-    </div>
-    {% else %}
-    <div style="text-align: center; padding: 4rem 2rem; color: #666;">
-        <div style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.3;">📋</div>
-        <h3 style="margin-bottom: 1rem; color: #999;">No expenses found</h3>
-        <p style="margin-bottom: 2rem;">Get started by adding your first expense.</p>
-        <a href="/admin/accounts/expenses/add/" class="btn btn-primary">
-            Add First Expense
-        </a>
-    </div>
-    {% endif %}
+<div class="head">
+    <h1>Expenses</h1>
+    {% if can_submit %}<a class="btn" href="{% url 'expense_create' %}">Add an expense</a>{% endif %}
 </div>
 
-<style>
-    .table tbody tr:nth-child(even) {
-        background-color: #f8f9fa;
-    }
+<nav class="tabs" aria-label="Filter by status">
+    {% for tab in tabs %}
+    <a class="{{ tab.status }}" href="{% if status == tab.status %}?{% else %}?status={{ tab.status }}{% endif %}" {% if status == tab.status %}aria-current="true"{% endif %}>
+        <b>${{ tab.sum|floatformat:2|intcomma }}</b>
+        <span>{{ tab.count }} {{ tab.label|lower }}</span>
+    </a>
+    {% endfor %}
+</nav>
 
-    .table tbody tr:hover {
-        background-color: #e3f2fd !important;
-        transform: scale(1.01);
-        transition: all 0.2s ease;
-    }
-</style>
+{% if page.object_list %}
+<ul class="rows">
+    {% for expense in page %}
+    <li>
+        <a href="{% url 'expense_detail' expense.id %}">
+            <span class="sum">${{ expense.amount|intcomma }}</span>
+            <span class="what">{{ expense.description|truncatechars:80 }}<small>{{ expense.date_incurred|date:"j M Y" }}{% if expense.customer %}, for {{ expense.customer.name }}{% endif %}</small></span>
+            <span class="by">{{ expense.staff }}<small>{{ expense.staff.position }}</small></span>
+            <span class="state {{ expense.status }}">{{ expense.get_status_display }}</span>
+        </a>
+    </li>
+    {% endfor %}
+</ul>
+{% if page.paginator.num_pages > 1 %}
+<nav class="pages" aria-label="Pages">
+    <span>{% if page.has_previous %}<a href="?status={{ status }}&page={{ page.previous_page_number }}">Newer</a>{% endif %}</span>
+    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    <span>{% if page.has_next %}<a href="?status={{ status }}&page={{ page.next_page_number }}">Older</a>{% endif %}</span>
+</nav>
+{% endif %}
+{% else %}
+<p class="empty">{% if status %}Nothing here with this status.{% elif can_submit %}No expenses yet. Add your first one.{% else %}No expenses yet.{% endif %}</p>
+{% endif %}
 {% endblock %}

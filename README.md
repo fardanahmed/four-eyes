@@ -1,34 +1,24 @@
-# PBAC: expense approvals behind one permission
+# PBAC: expense approvals where no one can approve their own
 
-A small Django app. Staff expenses wait in a list, and only a user with the `can_approve_expense` permission can approve or reject them.
+[![CI](https://github.com/fardanahmed/pbac/actions/workflows/ci.yml/badge.svg)](https://github.com/fardanahmed/pbac/actions/workflows/ci.yml)
 
-## What it does
+A Django app for claiming money back. Staff send in an expense, someone else approves it, and a third person pays it.
 
-- **Sign-in by email.** A custom user model and login backend replace Django's usernames.
-- **One permission guards the decision.** A signed-in user without it gets a 403. A visitor is sent to the login page.
-- **A decision is final.** Only a pending expense can be approved or rejected.
-- **Password reset** uses Django's own flow and templates.
-- **Records are entered in the Django admin**: users, staff profiles, customers and expenses.
+![An expense waiting for a decision, shown as a receipt next to the approve and reject buttons](docs/decide.png)
 
-## What it does not do
+## The rules
 
-- It does not save who approved an expense, or when.
-- An approver can approve their own expense.
-- Every signed-in user sees every expense.
-- `Reimbursed` exists as a status, but no screen sets it outside the admin.
-- The access rule is a Django permission. There is no separate policy engine.
-- The settings are for local use: `DEBUG` is on and the secret key is the development one.
+| Step | Permission | Also needed |
+| --- | --- | --- |
+| Approve or reject | `can_approve_expense` | It is not your own expense. A rejection needs a reason. |
+| Mark as paid back | `can_reimburse_expense` | It is not your own expense, and you did not approve it. |
 
-## Data model
+- **They live in one place.** `Expenses.why_not()` decides, and the pages and the buttons both ask it. Superusers follow the same rules.
+- **A decision is final.** The update only goes through while the status is still the old one, so when two people press a button at once, one wins and the other is told.
+- **Everything is on record.** Each step is saved with who did it, when, and their note. The Django admin can read the history but not change it, and it cannot change a status.
+- **You see what is yours.** Staff see their own expenses. Approvers and payers see all of them. Someone else's expense answers 404, not 403.
 
-```mermaid
-erDiagram
-    CustomUser ||--o| Staff : has_profile
-    Staff ||--o{ Expenses : claims
-    Customer |o--o{ Expenses : linked_to
-```
-
-## Run it
+## Try it
 
 ```bash
 git clone https://github.com/fardanahmed/pbac.git
@@ -37,11 +27,15 @@ python -m venv venv
 source venv/bin/activate      # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 python manage.py migrate
-python manage.py createsuperuser
+python manage.py demo         # four made-up people and six expenses
 python manage.py runserver    # http://127.0.0.1:8000
 ```
 
-Sign in at `/admin/` to add staff and expenses, and to give a user the approval permission.
+`demo` prints the logins. Sign in as `bilal@example.com` to approve, and as `noor@example.com` to pay. Then try to approve Bilal's own lunch.
+
+For a real start, use `python manage.py createsuperuser` instead of `demo`, and add people in `/admin/`.
+
+![The list of expenses with totals for each status](docs/list.png)
 
 ## Tests
 
@@ -49,11 +43,17 @@ Sign in at `/admin/` to add staff and expenses, and to give a user the approval 
 python manage.py test
 ```
 
-Six tests cover the email login, the redirect for visitors, the 403 without the permission, approving, rejecting, and that a decision cannot be changed.
+24 tests cover the rules, two people deciding at the same moment, who sees what, the forms and the admin. They run on every change.
+
+## Running it for real
+
+Set `SECRET_KEY` and `ALLOWED_HOSTS` (separated by spaces). Without `SECRET_KEY` the app runs in local mode, with debug pages on. With it, HTTPS is required and cookies are secure. Password reset needs Django's `EMAIL_HOST` settings, and the server has to serve the files from `collectstatic`.
+
+Not built: receipt uploads, more than one currency, and approval limits by amount. The database is SQLite.
 
 ## Stack
 
-Python, Django 5.2, SQLite, Django templates.
+Python, Django 5.2, SQLite, Django templates, plain CSS.
 
 ## License
 

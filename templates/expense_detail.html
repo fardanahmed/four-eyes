@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}${{ expense.amount }}, {{ expense.staff }}{% endblock %}
+
+{% block content %}
+<a href="{% url 'expense_list' %}">All expenses</a>
+
+<div class="detail">
+    <article class="receipt">
+        <h1>${{ expense.amount|intcomma }}</h1>
+        {% if expense.status != 'pending' %}<p class="stamp {{ expense.status }}">{{ expense.get_status_display }}</p>{% endif %}
+        <dl>
+            <div><dt>Claimed by</dt><dd>{{ expense.staff }}</dd></div>
+            <div><dt>Staff number</dt><dd>{{ expense.staff.employee_id }}</dd></div>
+            <div><dt>Receipt date</dt><dd>{{ expense.date_incurred|date:"j M Y" }}</dd></div>
+            {% if expense.customer %}<div><dt>Customer</dt><dd>{{ expense.customer.name }}</dd></div>{% endif %}
+            <div class="for"><dt>What for</dt><dd>{{ expense.description }}</dd></div>
+        </dl>
+    </article>
+
+    <div class="side">
+        {% if 'approve' in allowed %}
+        <form class="decide" method="post">
+            {% csrf_token %}
+            <h2>Your decision</h2>
+            <div>
+                <label for="note">Note</label>
+                <textarea id="note" name="note" rows="2" maxlength="300" aria-describedby="note-help"></textarea>
+                <p class="help" id="note-help">Needed when you reject. A decision cannot be changed.</p>
+            </div>
+            <div class="pair">
+                <button class="btn" formaction="{% url 'expense_act' expense.id 'approve' %}">Approve ${{ expense.amount|intcomma }}</button>
+                <button class="btn no" formaction="{% url 'expense_act' expense.id 'reject' %}">Reject</button>
+            </div>
+        </form>
+        {% elif 'reimburse' in allowed %}
+        <form class="decide" method="post" action="{% url 'expense_act' expense.id 'reimburse' %}">
+            {% csrf_token %}
+            <h2>Ready to pay</h2>
+            <p>Press this after the money has been sent.</p>
+            <button class="btn">Mark ${{ expense.amount|intcomma }} as paid back</button>
+        </form>
+        {% elif blocked %}
+        <p class="note error">{{ blocked }}</p>
+        {% elif expense.status == 'pending' %}
+        <p class="note">Waiting for someone to decide.</p>
+        {% elif expense.status == 'approved' %}
+        <p class="note">Approved. Waiting to be paid back.</p>
+        {% endif %}
+
+        <section>
+            <h2>History</h2>
+            {% if events %}
+            <ol class="history">
+                {% for event in events %}
+                <li class="{% if event.action == 'approve' %}approved{% elif event.action == 'reject' %}rejected{% elif event.action == 'reimburse' %}reimbursed{% endif %}">
+                    <b>{{ event.get_action_display }}</b> by {{ event.actor.get_full_name|default:event.actor.email }}
+                    <small>{{ event.at|date:"j M Y, H:i" }} UTC</small>
+                    {% if event.note %}<q>{{ event.note }}</q>{% endif %}
+                </li>
+                {% endfor %}
+            </ol>
+            {% else %}
+            <p class="help">Nothing was recorded for this one. It is older than the history.</p>
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}
