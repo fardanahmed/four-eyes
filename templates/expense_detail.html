@@ -56,7 +56,7 @@
                 {% for event in events %}
                 <li class="{% if event.action == 'approve' %}approved{% elif event.action == 'reject' %}rejected{% elif event.action == 'reimburse' %}reimbursed{% endif %}">
                     <b>{{ event.get_action_display }}</b> by {{ event.actor.get_full_name|default:event.actor.email }}
-                    <small>{{ event.at|date:"j M Y, H:i" }} UTC</small>
+                    <small>{{ event.at|date:"j M Y, H:i T" }}</small>
                     {% if event.note %}<q>{{ event.note }}</q>{% endif %}
                 </li>
                 {% endfor %}

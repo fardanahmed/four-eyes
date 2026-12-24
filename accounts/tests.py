@@ -1,5 +1,6 @@
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from io import StringIO
+from unittest.mock import patch
 
 from django.contrib.auth.models import Permission
 from django.core.exceptions import PermissionDenied
@@ -155,6 +156,16 @@ class PageTests(Setup):
         for wrong in ({'amount': '0'}, {'amount': '-5'}, {'date_incurred': timezone.localdate() + timedelta(days=1)}, {'description': ''}):
             self.assertEqual(self.client.post(reverse('expense_create'), good | wrong).status_code, 200)
         self.assertFalse(Expenses.objects.filter(description='Bad').exists())
+
+    @override_settings(TIME_ZONE='Asia/Karachi')
+    def test_today_follows_the_time_zone(self):
+        # Half past one in the morning on the 25th in Karachi, still the 24th in UTC.
+        self.client.force_login(self.employee)
+        with patch('django.utils.timezone.now', return_value=datetime(2026, 12, 24, 20, 30, tzinfo=UTC)):
+            for day, accepted in ((date(2026, 12, 25), True), (date(2026, 12, 26), False)):
+                self.client.post(reverse('expense_create'), {'amount': '5', 'date_incurred': day, 'description': 'Tea'})
+                self.assertEqual(Expenses.objects.filter(date_incurred=day).exists(), accepted)
+            self.assertContains(self.page(self.employee, 'expense_detail', Expenses.objects.get(description='Tea').id), '25 Dec 2026, 01:30 PKT')
 
     def test_text_from_people_is_escaped(self):
         self.expense.description = '<script>alert(1)</script>'
