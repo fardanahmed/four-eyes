@@ -54,7 +54,7 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
 class Staff(models.Model):
     user = models.OneToOneField(CustomUser, on_delete=models.CASCADE, related_name='staff_profile')
     employee_id = models.CharField(max_length=20, unique=True)
-    phone_number = models.CharField(max_length=15, blank=True, null=True)
+    phone_number = models.CharField(max_length=15, blank=True)
     hire_date = models.DateField()
     position = models.CharField(max_length=100)
 
@@ -65,8 +65,8 @@ class Staff(models.Model):
 class Customer(models.Model):
     name = models.CharField(max_length=100)
     email = models.EmailField(unique=True)
-    phone_number = models.CharField(max_length=15, blank=True, null=True)
-    address = models.TextField(blank=True, null=True)
+    phone_number = models.CharField(max_length=15, blank=True)
+    address = models.TextField(blank=True)
     created_date = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -101,7 +101,7 @@ class Expenses(models.Model):
     amount = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))])
     description = models.TextField()
     date_incurred = models.DateField(db_index=True, validators=[not_in_the_future, not_years_ago])
-    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='pending', db_index=True)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='pending')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
