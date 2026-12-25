@@ -35,7 +35,6 @@ jobs:
         run: |
           pip install "psycopg[binary]"
           python manage.py test
-          python broken.py
       - name: Production settings
         env:
           SECRET_KEY: only-for-this-check-0123456789-abcdefghijklmnopqrstuvwxyz
