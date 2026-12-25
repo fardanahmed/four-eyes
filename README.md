@@ -4,7 +4,7 @@
 
 A Django app for claiming money back. Staff send in an expense, someone else approves it, and a third person pays it. The name is the business rule: every payment is seen by more than one pair of eyes. It used to be called PBAC.
 
-![An expense waiting for a decision, shown as a receipt next to the approve and reject buttons](docs/decide.png)
+![An expense slip. Amir signs to approve his own taxi fare, the signature is struck out and refused. Then his team lead Bilal signs and it is approved.](docs/own-expense.gif)
 
 ## The rules
 
@@ -22,6 +22,8 @@ A Django app for claiming money back. Staff send in an expense, someone else app
 ## Try it
 
 **[Open the live demo](https://fardanahmed.github.io/four-eyes/demo/)**, or [see on one page what it is about](https://fardanahmed.github.io/four-eyes/). Pick one of four people, then send in, approve, reject or pay. No account and no password. The first visit loads about 8 MB.
+
+![An expense waiting for a decision, shown as a receipt next to the approve and reject buttons](docs/decide.png)
 
 It is the app in this repository, not a copy. Django runs inside your browser on [Pyodide](https://pyodide.org), with its own SQLite database, so what you enter stays in your tab. [demo/browser.py](demo/browser.py) is all that sits between the page and the app.
 
