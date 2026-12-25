@@ -129,11 +129,13 @@ def walk(browser, address, width, height, shots):
         badge = page.get_by_role('button', name=name)
         badge.click()
         expect(badge).to_have_attribute('aria-pressed', 'true')
+        # The answer puts a new page in place. A click in that moment hits neither the old one nor the new one.
+        expect(page.locator('#app')).to_contain_text(f'{name.lower()}@example.com')
 
     started = time.monotonic()
     page.goto(address)
     expect(page.get_by_role('banner')).to_have_text('Four Eyes')
-    expect(page.get_by_role('region', name='Waiting when you start').get_by_role('listitem')).to_have_count(4)
+    expect(page.get_by_role('region', name='Waiting when you start').get_by_role('listitem')).to_have_count(5)
     look('first')
     # The big button picks the first badge, also before Python is there.
     page.get_by_role('button', name='Start the demo').click()
@@ -172,12 +174,21 @@ def walk(browser, address, width, height, shots):
     expect(page.get_by_role('heading', name='Expenses')).to_be_visible()
 
     be('Noor')
-    page.get_by_role('navigation', name='Filter by status').get_by_role('link', name='approved').click()
+    approved = page.get_by_role('navigation', name='Filter by status').get_by_role('link', name='approved')
+    approved.click()
+    expect(approved).to_have_attribute('aria-current', 'true')
     page.get_by_role('link', name='Train to the workshop').click()
     page.get_by_role('button', name='as paid back').click()
     expect(page.get_by_role('status')).to_have_text('Reimbursed.')
     expect(page.locator('.history li')).to_have_count(3)
     look('paid')
+
+    # She entered this one for Sana, so she can't pay it either.
+    page.go_back()
+    page.get_by_role('link', name='Courier to the trade fair').click()
+    expect(page.get_by_text('You entered this expense. Someone else has to pay it.')).to_be_visible()
+    expect(page.get_by_role('button', name='as paid back')).to_have_count(0)
+    look('entered')
 
     page.go_back()
     expect(page.locator('.rows')).to_be_visible()

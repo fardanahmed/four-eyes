@@ -9,7 +9,7 @@ A Django app for claiming money back. Staff send in an expense, someone else app
 ## The rules
 
 - **Approving or rejecting** needs the permission `can_approve_expense`. It can't be your own expense, or one you entered for somebody. A rejection needs a reason.
-- **Paying it back** needs `can_reimburse_expense`. It can't be your own expense, or one you approved.
+- **Paying it back** needs `can_reimburse_expense`. It can't be your own expense, or one you entered or approved. So when the only payer enters a claim for somebody, a second payer is needed.
 - **They live in one place.** `Expenses.why_not()` decides, and the pages and the buttons both ask it. Superusers follow the same rules.
 - **A decision is final.** The update only goes through while the status is still the old one, so when two people press a button at once, one wins and the other is told.
 - **Everything is on record.** Each step is saved with who did it, when, and their note. An expense cannot be edited after it was sent in, not even in the Django admin, so people decide on what was really claimed.
@@ -33,7 +33,7 @@ python -m venv venv
 source venv/bin/activate      # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 python manage.py migrate
-python manage.py demo         # four made-up people and six expenses
+python manage.py demo         # four made-up people and seven expenses
 python manage.py runserver    # http://127.0.0.1:8000
 ```
 

@@ -81,6 +81,15 @@ class RuleTests(Setup):
         self.press(self.both, 'approve')
         self.assertEqual(self.expense.status, 'approved')
 
+    def test_whoever_entered_it_for_someone_cannot_pay_it(self):
+        self.expense.events.create(actor=self.payer, action='submit')
+        self.press(self.approver, 'approve')
+        refused = self.press(self.payer, 'reimburse')
+        self.assertContains(refused, 'You entered this expense. Someone else has to pay it.', status_code=403)
+        self.assertEqual(self.expense.status, 'approved')
+        self.press(self.both, 'reimburse')
+        self.assertEqual(self.expense.status, 'reimbursed')
+
     def test_whoever_approved_cannot_also_pay(self):
         self.press(self.both, 'approve')
         self.assertEqual(self.press(self.both, 'reimburse').status_code, 403)

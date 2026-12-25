@@ -17,10 +17,11 @@ PEOPLE = [
     ('noor@example.com', 'Noor', 'Ahmed', 'Accounts', 'can_reimburse_expense'),
 ]
 EXPENSES = [
-    # who, amount, what, days ago, steps
+    # who, amount, what, days ago, steps. The first step is there when somebody else entered it.
     ('amir', '38.50', 'Taxi to the client and back', 1, []),
     ('sana', '212.00', 'Two nights near the trade fair', 3, []),
     ('bilal', '64.20', 'Team lunch after the release', 4, []),
+    ('sana', '26.40', 'Courier to the trade fair', 5, [('noor', 'submit', 'The receipt came by post'), ('bilal', 'approve', '')]),
     ('amir', '17.90', 'Network cable, 20 metres', 6, [('bilal', 'approve', '')]),
     ('sana', '9.75', 'Parking', 8, [('bilal', 'approve', ''), ('noor', 'reimburse', '')]),
     ('amir', '140.00', 'Headphones', 12, [('bilal', 'reject', 'Please order these through the office.')]),
@@ -50,7 +51,10 @@ class Command(BaseCommand):
                 staff=people[who].staff_profile, amount=amount, description=what, date_incurred=today - timedelta(days=days),
                 customer=customer if 'client' in what else None,
             )
-            expense.events.create(actor=people[who], action='submit')
+            if not steps or steps[0][1] != 'submit':
+                steps = [(who, 'submit', ''), *steps]
+            (by, _, note), *steps = steps
+            expense.events.create(actor=people[by], action='submit', note=note)
             for actor, action, note in steps:
                 expense.act(people[actor], action, note)
         self.stdout.write(f'Password for everyone: {PASSWORD}')
