@@ -51,7 +51,7 @@ jobs:
           cache: pip
           cache-dependency-path: '**/requirements.txt'
       - run: pip install -r requirements.txt -r demo/requirements.txt
-      - run: playwright install --with-deps --only-shell chromium
+      - run: playwright install --with-deps --only-shell chromium firefox webkit
       - run: python demo/build.py
       - run: python demo/check.py
       - uses: actions/upload-pages-artifact@v5
@@ -80,6 +80,6 @@ jobs:
           cache: pip
           cache-dependency-path: '**/requirements.txt'
       - run: pip install -r demo/requirements.txt
-      - run: playwright install --with-deps --only-shell chromium
+      - run: playwright install --with-deps --only-shell chromium firefox webkit
       - name: Walk through the published demo
         run: python demo/check.py --address "${{ steps.deploy.outputs.page_url }}"

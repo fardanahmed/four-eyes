@@ -301,5 +301,10 @@ if __name__ == '__main__':
         broken(browser, address)
         no_script(browser, address)
         browser.close()
+        for engine in [playwright.firefox, playwright.webkit]:
+            print(engine.name, end=' ')
+            browser = engine.launch()
+            walk(browser, address + 'demo/', 390, 844, None)
+            browser.close()
         large_letters(playwright, address, options.shots)
     print('The front page and the demo work.')
