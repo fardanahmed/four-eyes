@@ -4,7 +4,7 @@ from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, Permis
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models, transaction
-from django.db.models.functions import Lower
+from django.db.models.functions import MD5, Lower
 from django.utils import timezone
 
 
@@ -113,6 +113,14 @@ class Expenses(models.Model):
             models.Index(fields=['status', 'date_incurred']),
             models.Index(fields=['staff', 'status']),
         ]
+        constraints = [
+            # A double click sends the same form twice. One claim is one payment.
+            models.UniqueConstraint(
+                'staff', 'amount', 'date_incurred', MD5('description'),  # A long text does not fit into an index of PostgreSQL.
+                condition=~models.Q(status='rejected'), name='one_claim_per_receipt',
+                violation_error_message='You already sent this one in. If it is a second one, say so in “What was it for?”.',
+            ),
+        ]
         permissions = [
             ('can_approve_expense', 'Can approve expense'),
             ('can_reimburse_expense', 'Can reimburse expense'),
@@ -124,6 +132,10 @@ class Expenses(models.Model):
         'reject': ('pending', 'rejected', 'accounts.can_approve_expense'),
         'reimburse': ('approved', 'reimbursed', 'accounts.can_reimburse_expense'),
     }
+
+    def clean(self):
+        # A form skips every constraint about a field it does not show, and none shows the status.
+        self.validate_constraints()
 
     def why_not(self, user, action):
         """The reason this user may not do this, or an empty string. Superusers follow the same rules."""
