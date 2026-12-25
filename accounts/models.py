@@ -93,6 +93,11 @@ def not_in_the_future(day):
         raise ValidationError('This date is in the future.')
 
 
+def not_years_ago(day):
+    if day.year < timezone.localdate().year - 5:
+        raise ValidationError('This date is more than five years ago. Check the year.')
+
+
 class Expenses(models.Model):
     STATUS_CHOICES = [
         ('pending', 'Pending'),
@@ -116,7 +121,7 @@ class Expenses(models.Model):
     )
     amount = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))])
     description = models.TextField()
-    date_incurred = models.DateField(db_index=True, validators=[not_in_the_future])
+    date_incurred = models.DateField(db_index=True, validators=[not_in_the_future, not_years_ago])
     status = models.CharField(
         max_length=10, 
         choices=STATUS_CHOICES, 

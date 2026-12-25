@@ -178,6 +178,12 @@ class PageTests(Setup):
         self.client.force_login(self.employee)
         page = self.client.post(reverse('expense_create'), {'amount': '9.50', 'date_incurred': '0027-01-05', 'description': 'Train'})
         self.assertContains(page, 'more than five years ago')
+        self.client.force_login(CustomUser.objects.create_superuser('boss@example.com', 'test-pass-1'))
+        entered = {
+            'staff': self.employee.staff_profile.pk, 'amount': '9.50', 'date_incurred': '0027-01-05', 'description': 'Train',
+            'events-TOTAL_FORMS': 0, 'events-INITIAL_FORMS': 0,
+        }
+        self.assertContains(self.client.post(reverse('admin:accounts_expenses_add'), entered), 'more than five years ago')
         self.assertFalse(Expenses.objects.filter(description='Train').exists())
 
     @override_settings(TIME_ZONE='Asia/Karachi')
