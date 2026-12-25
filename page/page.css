@@ -9,7 +9,7 @@
   --soft: #1c5257;
   --edge: #2b777c;
   --pen: #1f3fae;
-  --no: #b0150e;
+  --go: #d63a12; /* the one loud colour: the main button and nothing else */
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { -webkit-text-size-adjust: 100%; }
@@ -26,10 +26,10 @@ ul { list-style: none; }
 .wrap { max-width: 90rem; margin: 0 auto; padding-inline: 3.5rem; }
 .small { color: var(--soft); font-size: 1.0625rem; }
 .btn {
-  padding: 0.85rem 1.5rem; background: var(--ink); border: 0; border-radius: 0.5rem;
+  padding: 0.85rem 1.5rem; background: var(--go); border: 0; border-radius: 0.5rem;
   color: #fff; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; transition: translate .12s ease-out, background .12s ease-out;
 }
-.btn:hover { background: #06292d; }
+.btn:hover { background: #b92f0c; }
 .btn:active { translate: 0 2px; }
 section { padding-block: 5.25rem 5.5rem; }
 
@@ -50,7 +50,7 @@ nav a:hover { text-decoration: underline 1px; }
 .slip {
   --speed: 1; --wait: .7s;
   grid-area: slip; width: 100%; padding: 1.9rem 2.4rem 1.75rem; background: #fff; border-radius: 2px; rotate: 1.1deg;
-  box-shadow: 0 1px 0 rgb(11 61 66 / .2), 0 1.6rem 2.6rem -1.6rem rgb(11 61 66 / .5);
+  box-shadow: 0 1px 0 rgb(11 61 66 / .25), 0 0.35rem 0.5rem -0.3rem rgb(11 61 66 / .45);
 }
 .slip.quick { --speed: .4; --wait: 0s; }
 .bill { display: grid; grid-template-columns: 1fr auto; column-gap: 1.5rem; align-items: end; padding-bottom: 1.25rem; border-bottom: 1px solid var(--ink); }
@@ -65,13 +65,14 @@ nav a:hover { text-decoration: underline 1px; }
 }
 .line > * { display: inline-block; position: relative; text-decoration: none; animation: write calc(var(--speed) * 1.1s) var(--wait) cubic-bezier(.4, 0, .5, 1) both; }
 .line s::after {
-  content: ""; position: absolute; inset: 54% -0.9rem auto -0.6rem; height: 1.75px; background: var(--no); border-radius: 2px; transform: rotate(-3deg); transform-origin: left;
+  content: ""; position: absolute; inset: 54% -0.9rem auto -0.6rem; height: 4px; background: var(--ink); border-radius: 2px; transform: rotate(-3deg); transform-origin: left;
   animation: strike calc(var(--speed) * .35s) calc(var(--wait) + var(--speed) * 1.25s) ease-out both;
 }
 .note { grid-column: 2; min-height: 2.9em; margin-top: 0.5rem; color: var(--soft); }
 /* The answer waits until the pen has finished. */
 .note > span { animation: appear .25s calc(var(--wait) + var(--speed) * 1.65s) both; }
-.note b { color: var(--no); }
+/* A stamp, because the refusal is the point of the page. It stays dark: the loud colour is for the button. */
+.note b { display: inline-block; margin: 0 .5rem .2rem 0; padding: 0 .5rem; border: 2px solid var(--ink); border-radius: 3px; color: var(--ink); font-size: 1.15em; font-weight: 800; transform: rotate(-3deg); }
 .note .yes { color: var(--pen); font-weight: 700; }
 .note small { display: block; color: var(--soft); font-size: 1rem; font-weight: 400; }
 @keyframes write { from { clip-path: inset(-30% 100% -30% -1rem); } to { clip-path: inset(-30% -1.2rem -30% -1rem); } }
@@ -96,7 +97,7 @@ nav a:hover { text-decoration: underline 1px; }
 .rules dl div { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 0.4rem 4rem; align-items: baseline; padding-block: 1.4rem; border-bottom: 1px solid #b9dcd7; }
 .rules dt { font-size: 1.5rem; font-weight: 700; line-height: 1.3; }
 .rules dd { font-size: 1.25rem; line-height: 1.4; }
-.rules q:not(.said) { color: var(--no); font-weight: 700; }
+.rules q:not(.said) { color: var(--ink); font-weight: 700; }
 
 .once h2 { max-width: 22em; }
 .moment { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); column-gap: 2.5rem; margin-block: 2.25rem 1.75rem; }
@@ -104,7 +105,7 @@ nav a:hover { text-decoration: underline 1px; }
 .moment div p { color: var(--soft); font-size: 1.125rem; }
 .moment div p + p { margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--edge); font-size: 1.6rem; font-weight: 700; line-height: 1.3; }
 .moment .won p + p { color: var(--pen); }
-.moment .lost p + p { color: var(--no); }
+.moment .lost p + p { color: var(--ink); }
 .moment > p { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; max-width: 7em; color: var(--soft); font-size: 1rem; text-align: center; }
 .moment > p::before, .moment > p::after { content: ""; flex: 1; border: solid var(--edge); border-width: 0 0 0 1px; }
 .moment + p { font-size: 1.25rem; }
@@ -123,8 +124,8 @@ figure div { overflow: hidden; }
 img { display: block; width: 100%; height: auto; aspect-ratio: 11 / 15; object-fit: cover; object-position: top; scale: 1.09; }
 /* On the lower edge of the photo only, so that it covers nobody. */
 figure p {
-  position: relative; margin: -1.25rem 1rem 0; padding: 0.7rem 1.1rem 0.8rem; background: #fff padding-box; border: 0.2rem solid rgb(255 255 255 / .5); border-radius: 0.9rem;
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 0.6rem 1.2rem -0.6rem rgb(0 0 0 / .5); font-size: 1.125rem; font-weight: 700; line-height: 1.3;
+  position: relative; margin: -1.25rem 1rem 0; padding: 0.7rem 1.1rem 0.8rem; background: #fff; border: 0.2rem solid #fff; border-radius: 0.5rem;
+  box-shadow: 0 1px 0 rgb(0 0 0 / .25), 0 0.3rem 0.4rem -0.25rem rgb(0 0 0 / .45); font-size: 1.125rem; font-weight: 700; line-height: 1.3;
 }
 figcaption { margin-top: 0.75rem; color: var(--soft); font-size: 1rem; line-height: 1.45; }
 
