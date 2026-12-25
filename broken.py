@@ -5,7 +5,7 @@ M, G, V = Path('accounts/models.py'), Path('accounts/migrations/0009_one_claim_p
 keep = {p: p.read_text('utf-8') for p in (M, G, V)}
 def cut(text, start, end):
     i = text.index(start); return text[:i] + text[text.index(end, i):]
-no_model = cut(keep[M], '        constraints = [\n            # A double click', '    def ')
+no_model = cut(keep[M], '        constraints = [\n            # A double click', '        permissions = [')
 no_rule = {M: no_model, G: re.sub(r'operations = \[.*\n    \]', 'operations = []', keep[G], flags=re.S)}
 old_view = keep[V].replace('        try:\n            with transaction.atomic():\n                expense = form.save()', "        try:\n            with transaction.atomic():\n                if staff.expenses.filter(**form.cleaned_data).exclude(status='rejected').exists():\n                    raise IntegrityError\n                expense = form.save()")
 assert old_view != keep[V]
