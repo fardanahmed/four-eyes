@@ -14,7 +14,7 @@ from django.test.utils import CaptureQueriesContext, override_script_prefix
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import CustomUser, Expenses, Staff, StaleExpense
+from .models import Customer, CustomUser, Expenses, Staff, StaleExpense
 
 
 class Setup(TestCase):
@@ -123,9 +123,12 @@ class RuleTests(Setup):
     def test_an_unknown_action_is_not_found(self):
         self.assertEqual(self.press(self.approver, 'delete').status_code, 404)
 
-    def test_people_with_expenses_cannot_be_deleted(self):
-        with self.assertRaises(ProtectedError):
-            self.employee.delete()
+    def test_people_and_customers_with_expenses_cannot_be_deleted(self):
+        self.expense.customer = Customer.objects.create(name='Harbour Clinic', email='office@example.com')
+        self.expense.save()
+        for one in (self.employee, self.expense.customer):
+            with self.assertRaises(ProtectedError):
+                one.delete()
 
 
 class PageTests(Setup):
@@ -153,6 +156,8 @@ class PageTests(Setup):
         self.assertNotContains(waiting, 'Approve $25.00')
         self.assertContains(waiting, 'Waiting for someone to decide.')
         self.assertContains(self.page(self.approver, 'expense_detail', self.claim(self.approver).id), 'your own expense')
+        self.press(self.approver, 'approve')
+        self.assertContains(self.page(self.approver, 'expense_detail', self.expense.id), 'Approved. Waiting to be paid back.')
 
     def test_filter_and_totals(self):
         self.claim(self.employee, '10.50')
@@ -296,6 +301,7 @@ class AccountTests(Setup):
     def test_the_admin_can_add_staff(self):
         self.client.force_login(CustomUser.objects.create_superuser('boss@example.com', 'test-pass-1'))
         account = {'email': 'new@example.com', 'password1': 'a-longer-pass-2', 'password2': 'a-longer-pass-2', 'is_active': 'on'}
+        self.assertContains(self.client.get(reverse('admin:accounts_customuser_add')), 'name="password1"')
         self.client.post(reverse('admin:accounts_customuser_add'), account)
         new = CustomUser.objects.get(email='new@example.com')
         profile = {'user': new.pk, 'employee_id': 'N1', 'hire_date': '2025-01-01', 'position': 'Clerk'}
