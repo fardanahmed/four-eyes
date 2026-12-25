@@ -50,7 +50,7 @@
             </div>
             <section class="waiting" aria-labelledby="waits">
                 <h2 id="waits">Waiting when you start</h2>
-                <ul>
+                <ul class="rows">
                     {% for claim in waiting %}
                     <li><p>{{ claim.what }}<small>{{ claim.who }}</small></p><p><b>${{ claim.amount }}</b> {% if claim.approved %}<span class="state approved">Waits for payment</span>{% else %}<span class="state pending">Waits for approval</span>{% endif %}</p></li>
                     {% endfor %}

@@ -1,14 +1,14 @@
 from decimal import Decimal
 
-from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin, BaseUserManager
+from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models, transaction
 from django.db.models.functions import Lower
 from django.utils import timezone
 
-class CustomUserManager(BaseUserManager):
 
+class CustomUserManager(BaseUserManager):
     def get_by_natural_key(self, email):
         # Nobody thinks of Amir@ and amir@ as two addresses.
         return self.get(email__iexact=email)
@@ -23,20 +23,10 @@ class CustomUserManager(BaseUserManager):
         return user
 
     def create_superuser(self, email, password=None, **extra_fields):
-        extra_fields.setdefault('is_staff', True)
-        extra_fields.setdefault('is_superuser', True)
-        extra_fields.setdefault('is_active', True)
-
-        if extra_fields.get('is_staff') is not True:
-            raise ValueError('Superuser must have is_staff=True.')
-        if extra_fields.get('is_superuser') is not True:
-            raise ValueError('Superuser must have is_superuser=True.')
-
-        return self.create_user(email, password, **extra_fields)
+        return self.create_user(email, password, is_staff=True, is_superuser=True, **extra_fields)
 
 
 class CustomUser(AbstractBaseUser, PermissionsMixin):
-
     email = models.EmailField(unique=True)
     first_name = models.CharField(max_length=30, blank=True)
     last_name = models.CharField(max_length=30, blank=True)
@@ -59,30 +49,29 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self):
         return self.email
-    
+
+
 class Staff(models.Model):
-    user = models.OneToOneField(
-        'CustomUser', 
-        on_delete=models.CASCADE, 
-        related_name='staff_profile'
-    )
+    user = models.OneToOneField(CustomUser, on_delete=models.CASCADE, related_name='staff_profile')
     employee_id = models.CharField(max_length=20, unique=True)
-    phone_number = models.CharField(max_length=15, blank=True, null=True)
+    phone_number = models.CharField(max_length=15, blank=True)
     hire_date = models.DateField()
     position = models.CharField(max_length=100)
-    
+
     def __str__(self):
-        return self.user.get_full_name() or f"{self.user.email} ({self.employee_id})"
+        return self.user.get_full_name() or f'{self.user.email} ({self.employee_id})'
+
 
 class Customer(models.Model):
     name = models.CharField(max_length=100)
     email = models.EmailField(unique=True)
-    phone_number = models.CharField(max_length=15, blank=True, null=True)
-    address = models.TextField(blank=True, null=True)
+    phone_number = models.CharField(max_length=15, blank=True)
+    address = models.TextField(blank=True)
     created_date = models.DateTimeField(auto_now_add=True)
-    
+
     def __str__(self):
         return self.name
+
 
 class StaleExpense(Exception):
     """Somebody else acted on this expense first."""
@@ -93,6 +82,11 @@ def not_in_the_future(day):
         raise ValidationError('This date is in the future.')
 
 
+def not_years_ago(day):
+    if day.year < timezone.localdate().year - 5:
+        raise ValidationError('This date is more than five years ago. Check the year.')
+
+
 class Expenses(models.Model):
     STATUS_CHOICES = [
         ('pending', 'Pending'),
@@ -100,32 +94,17 @@ class Expenses(models.Model):
         ('rejected', 'Rejected'),
         ('reimbursed', 'Reimbursed'),
     ]
-    
+
     # PROTECT: removing a person or a customer must not change what was claimed.
-    staff = models.ForeignKey(
-        'Staff', 
-        on_delete=models.PROTECT, 
-        related_name='expenses'
-    )
-    customer = models.ForeignKey(
-        'Customer', 
-        on_delete=models.PROTECT, 
-        related_name='customer_expenses', 
-        blank=True, 
-        null=True
-    )
+    staff = models.ForeignKey(Staff, on_delete=models.PROTECT, related_name='expenses')
+    customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name='customer_expenses', blank=True, null=True)
     amount = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))])
     description = models.TextField()
-    date_incurred = models.DateField(db_index=True, validators=[not_in_the_future])
-    status = models.CharField(
-        max_length=10, 
-        choices=STATUS_CHOICES, 
-        default='pending',
-        db_index=True
-    )
+    date_incurred = models.DateField(db_index=True, validators=[not_in_the_future, not_years_ago])
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='pending')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    
+
     class Meta:
         verbose_name = 'Expense'
         verbose_name_plural = 'Expenses'
@@ -135,10 +114,10 @@ class Expenses(models.Model):
             models.Index(fields=['staff', 'status']),
         ]
         permissions = [
-            ("can_approve_expense", "Can approve expense"),
-            ("can_reimburse_expense", "Can reimburse expense"),
+            ('can_approve_expense', 'Can approve expense'),
+            ('can_reimburse_expense', 'Can reimburse expense'),
         ]
-    
+
     # action: (status it needs, status it gives, permission it needs)
     ACTIONS = {
         'approve': ('pending', 'approved', 'accounts.can_approve_expense'),
@@ -163,10 +142,10 @@ class Expenses(models.Model):
         return ''
 
     def act(self, user, action, note=''):
+        needs, gives, _ = self.ACTIONS[action]
         reason = self.why_not(user, action)
         if reason:
-            raise (StaleExpense if self.status != self.ACTIONS[action][0] else PermissionDenied)(reason)
-        needs, gives, _ = self.ACTIONS[action]
+            raise PermissionDenied(reason) if self.status == needs else StaleExpense(reason)
         with transaction.atomic():
             # The filter on status decides who wins when two people press a button at once.
             if not Expenses.objects.filter(pk=self.pk, status=needs).update(status=gives, updated_at=timezone.now()):
@@ -175,7 +154,7 @@ class Expenses(models.Model):
         self.refresh_from_db()
 
     def __str__(self):
-        return f"Expense of ${self.amount} by {self.staff} on {self.date_incurred}"
+        return f'Expense of ${self.amount} by {self.staff} on {self.date_incurred}'
 
 
 class ExpenseEvent(models.Model):
