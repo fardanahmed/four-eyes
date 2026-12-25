@@ -1,8 +1,10 @@
+import re
 from datetime import UTC, date, datetime, timedelta
 from io import StringIO
 from unittest.mock import patch
 
 from django.contrib.auth.models import Permission
+from django.core import mail
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management import CommandError, call_command
 from django.db import connection
@@ -98,6 +100,11 @@ class RuleTests(Setup):
         self.assertEqual(self.expense.status, 'pending')
         self.press(self.approver, 'reject', note='Wrong date')
         self.assertEqual(self.expense.events.get().note, 'Wrong date')
+        self.assertContains(self.client.get(reverse('expense_detail', args=[self.expense.id])), 'Wrong date')
+
+    def test_a_note_is_cut_to_what_fits(self):
+        self.press(self.approver, 'reject', note='x' * 301)
+        self.assertEqual(self.expense.events.get().note, 'x' * 300)
 
     def test_two_people_at_once_only_one_wins(self):
         # Both opened the page while it was pending, so both hold the old status.
@@ -130,6 +137,8 @@ class PageTests(Setup):
         for name, args in (('expense_list', []), ('expense_create', []), ('expense_detail', [self.expense.id])):
             url = reverse(name, args=args)
             self.assertRedirects(self.client.get(url), f"{reverse('login')}?next={url}")
+        url = reverse('expense_act', args=[self.expense.id, 'approve'])
+        self.assertRedirects(self.client.post(url), f"{reverse('login')}?next={url}")
 
     def test_staff_see_only_their_own(self):
         other = self.claim(self.payer, '999.00')
@@ -140,7 +149,9 @@ class PageTests(Setup):
 
     def test_buttons_follow_the_rules(self):
         self.assertContains(self.page(self.approver, 'expense_detail', self.expense.id), 'Approve $25.00')
-        self.assertNotContains(self.page(self.employee, 'expense_detail', self.expense.id), 'Approve $25.00')
+        waiting = self.page(self.employee, 'expense_detail', self.expense.id)
+        self.assertNotContains(waiting, 'Approve $25.00')
+        self.assertContains(waiting, 'Waiting for someone to decide.')
         self.assertContains(self.page(self.approver, 'expense_detail', self.claim(self.approver).id), 'your own expense')
 
     def test_filter_and_totals(self):
@@ -150,6 +161,24 @@ class PageTests(Setup):
         self.assertEqual([e.id for e in response.context['page']], [self.expense.id])
         self.assertContains(response, '$10.50')
         self.assertEqual(self.page(self.approver, status='nonsense').status_code, 200)
+
+    def test_a_long_list_comes_in_pages(self):
+        for _ in range(25):
+            self.claim(self.employee)
+        self.press(self.approver, 'approve')
+        first = self.page(self.employee, status='pending')
+        self.assertNotContains(first, 'Older')
+        self.claim(self.employee)
+        first = self.page(self.employee, status='pending')
+        self.assertEqual(len(first.context['page']), 25)
+        self.assertContains(first, '<a href="?status=pending&page=2">Older</a>', html=True)
+        second = self.page(self.employee, status='pending', page=2)
+        self.assertEqual([expense.status for expense in second.context['page']], ['pending'])
+
+    def test_without_a_staff_profile_nothing_can_be_sent_in(self):
+        visitor = CustomUser.objects.create_user('visitor@example.com', 'test-pass-1')
+        self.assertNotContains(self.page(visitor), 'Add an expense')
+        self.assertContains(self.client.get(reverse('expense_create'), follow=True), 'no staff profile yet')
 
     def test_an_expense_can_be_sent_in(self):
         self.client.force_login(self.employee)
@@ -209,6 +238,7 @@ class AccountTests(Setup):
         self.assertEqual(self.client.post(reverse('login'), login | {'password': 'wrong'}).status_code, 200)
         self.assertRedirects(self.client.post(reverse('login'), login), reverse('expense_list'))
         self.assertContains(self.client.get(reverse('expense_list')), 'Log out')
+        self.assertRedirects(self.client.get(reverse('login')), reverse('expense_list'))
         self.client.post(reverse('logout'))
         self.assertEqual(self.client.get(reverse('expense_list')).status_code, 302)
 
@@ -217,6 +247,17 @@ class AccountTests(Setup):
         self.assertRedirects(self.client.post(reverse('login'), login), reverse('expense_list'))
         with self.assertRaises(ValidationError):
             CustomUser(email='EMPLOYEE@example.com', password='x').full_clean()
+
+    def test_a_forgotten_password_can_be_replaced_once(self):
+        self.assertContains(self.client.get(reverse('password_reset')), 'name="email"')
+        self.client.post(reverse('password_reset'), {'email': 'employee@example.com'})
+        link = re.search(r'http://testserver(/reset/\S+)', mail.outbox[0].body)[1]
+        page = self.client.get(link, follow=True)
+        self.assertContains(page, 'name="new_password1"')
+        new = {'new_password1': 'a-longer-pass-2', 'new_password2': 'a-longer-pass-2'}
+        self.assertRedirects(self.client.post(page.redirect_chain[-1][0], new), reverse('password_reset_complete'))
+        self.assertTrue(self.client.login(username='employee@example.com', password='a-longer-pass-2'))
+        self.assertContains(self.client.get(link, follow=True), 'This link no longer works')
 
     def test_it_works_below_a_path(self):
         with override_script_prefix('/app/'):
@@ -236,7 +277,8 @@ class AccountTests(Setup):
         self.assertEqual(self.client.post(url, changed).status_code, 403)
         self.client.post(reverse('admin:accounts_expenses_add'), changed)
         entered = Expenses.objects.get(amount=2500)
-        self.assertEqual((entered.status, entered.events.get().actor), ('pending', boss))
+        self.assertEqual((entered.status, entered.events.get().actor, entered.events.get().note), ('pending', boss, 'Entered in the admin'))
+        self.assertEqual(self.client.post(reverse('admin:accounts_expenses_delete', args=[entered.id]), {'post': 'yes'}).status_code, 403)
         self.expense.refresh_from_db()
         self.assertEqual((self.expense.status, self.expense.staff, self.expense.amount), ('pending', self.employee.staff_profile, 25))
 
@@ -253,9 +295,16 @@ class AccountTests(Setup):
 
     def test_the_admin_can_add_staff(self):
         self.client.force_login(CustomUser.objects.create_superuser('boss@example.com', 'test-pass-1'))
-        new = CustomUser.objects.create_user('new@example.com', 'test-pass-1')
-        self.client.post(reverse('admin:accounts_staff_add'), {'user': new.pk, 'employee_id': 'N1', 'hire_date': '2025-01-01', 'position': 'Clerk'})
-        self.assertTrue(Staff.objects.filter(user=new).exists())
+        account = {'email': 'new@example.com', 'password1': 'a-longer-pass-2', 'password2': 'a-longer-pass-2', 'is_active': 'on'}
+        self.client.post(reverse('admin:accounts_customuser_add'), account)
+        new = CustomUser.objects.get(email='new@example.com')
+        profile = {'user': new.pk, 'employee_id': 'N1', 'hire_date': '2025-01-01', 'position': 'Clerk'}
+        self.client.post(reverse('admin:accounts_staff_add'), profile)
+        # A profile stays with its person. Its expenses would move along.
+        other = CustomUser.objects.create_user('other@example.com', 'test-pass-1')
+        self.client.post(reverse('admin:accounts_staff_change', args=[new.staff_profile.pk]), profile | {'user': other.pk, 'position': 'Lead'})
+        new.staff_profile.refresh_from_db()
+        self.assertEqual((new.staff_profile.user, new.staff_profile.position), (new, 'Lead'))
 
 
 class DemoTests(TestCase):
