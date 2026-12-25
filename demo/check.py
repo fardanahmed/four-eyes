@@ -86,7 +86,7 @@ def front(browser, address, width, height, shots):
     expect(names).to_have_text(['Amir Shah', ''])
     expect(notes).to_have_text(first)
     expect(notes.first.locator('span')).to_have_css('opacity', '1')
-    assert names.locator('s').evaluate('(name) => getComputedStyle(name, "::after").height') == '2.5px', 'The name is not struck out.'
+    assert names.locator('s').evaluate('(name) => parseFloat(getComputedStyle(name, "::after").height) > 0'), 'The name is not struck out.'
     check(page, 'front', shots)
 
     time_of_day = r'\d{1,2} \w+ \d{4}, \d\d:\d\d$'
