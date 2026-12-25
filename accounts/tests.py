@@ -5,9 +5,10 @@ from unittest.mock import patch
 from django.contrib.auth.models import Permission
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management import CommandError, call_command
+from django.db import connection
 from django.db.models import ProtectedError
 from django.test import TestCase, override_settings
-from django.test.utils import override_script_prefix
+from django.test.utils import CaptureQueriesContext, override_script_prefix
 from django.urls import reverse
 from django.utils import timezone
 
@@ -238,6 +239,17 @@ class AccountTests(Setup):
         self.assertEqual((entered.status, entered.events.get().actor), ('pending', boss))
         self.expense.refresh_from_db()
         self.assertEqual((self.expense.status, self.expense.staff, self.expense.amount), ('pending', self.employee.staff_profile, 25))
+
+    def test_the_admin_asks_the_database_as_often_with_more_people(self):
+        self.client.force_login(CustomUser.objects.create_superuser('boss@example.com', 'test-pass-1'))
+        url = reverse('admin:accounts_expenses_add')
+        self.client.get(url)  # the first visit also fills Django's cache of content types
+        with CaptureQueriesContext(connection) as before:
+            self.client.get(url)
+        for name in ('one', 'two', 'three'):
+            self.person(name)
+        with self.assertNumQueries(len(before)):
+            self.client.get(url)
 
     def test_the_admin_can_add_staff(self):
         self.client.force_login(CustomUser.objects.create_superuser('boss@example.com', 'test-pass-1'))

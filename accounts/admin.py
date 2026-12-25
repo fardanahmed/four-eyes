@@ -53,6 +53,7 @@ class ExpensesAdmin(admin.ModelAdmin):
     list_display = ('staff', 'amount', 'date_incurred', 'status', 'customer', 'created_at')
     list_filter = ('status', 'date_incurred', 'created_at')
     search_fields = ('staff__user__email', 'description', 'customer__name')
+    autocomplete_fields = ('staff', 'customer')
     # An expense can be entered here for someone, but not changed afterwards: people decide on what was sent in.
     # The status only moves through Expenses.act, so the rules and the history cannot be skipped.
     readonly_fields = ('status', 'created_at', 'updated_at')
