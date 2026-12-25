@@ -147,10 +147,10 @@ class Expenses(models.Model):
         if self.staff.user_id == user.pk:
             return 'This is your own expense. Someone else has to decide.'
         did = self.events.filter(actor=user).values_list('action', flat=True)
+        if 'submit' in did:
+            return f'You entered this expense. Someone else has to {"pay it" if action == "reimburse" else "decide"}.'
         if action == 'reimburse' and 'approve' in did:
             return 'You approved this expense. Someone else has to pay it.'
-        if action != 'reimburse' and 'submit' in did:
-            return 'You entered this expense. Someone else has to decide.'
         return ''
 
     def act(self, user, action, note=''):
