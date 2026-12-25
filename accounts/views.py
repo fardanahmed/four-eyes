@@ -23,10 +23,7 @@ def visible_to(user):
 def expense_list(request):
     everything = visible_to(request.user)
     totals = {row['status']: row for row in everything.order_by().values('status').annotate(count=Count('id'), sum=Sum('amount'))}
-    tabs = [
-        {'status': status, 'label': label, 'count': totals.get(status, {}).get('count', 0), 'sum': totals.get(status, {}).get('sum', 0)}
-        for status, label in Expenses.STATUS_CHOICES
-    ]
+    tabs = [{'status': status, 'label': label, 'count': 0, 'sum': 0} | totals.get(status, {}) for status, label in Expenses.STATUS_CHOICES]
     status = request.GET.get('status', '')
     expenses = everything.filter(status=status) if status in dict(Expenses.STATUS_CHOICES) else everything
     return render(request, 'expense_list.html', {
@@ -40,14 +37,21 @@ def expense_list(request):
 @login_required
 def expense_detail(request, expense_id):
     expense = get_object_or_404(visible_to(request.user), id=expense_id)
-    reasons = {action: expense.why_not(request.user, action) for action in expense.ACTIONS}
-    needed = [action for action, rule in expense.ACTIONS.items() if rule[0] == expense.status]
+    allowed, blocked = [], ''
+    for action, (needs, _, permission) in Expenses.ACTIONS.items():
+        if needs != expense.status:
+            continue
+        reason = expense.why_not(request.user, action)
+        if not reason:
+            allowed.append(action)
+        elif request.user.has_perm(permission):
+            # Say why only to people whose job this would be.
+            blocked = reason
     return render(request, 'expense_detail.html', {
         'expense': expense,
         'events': expense.events.select_related('actor'),
-        'allowed': [action for action in needed if not reasons[action]],
-        # Say why only to people whose job this would be.
-        'blocked': next((reasons[a] for a in needed if reasons[a] and request.user.has_perm(expense.ACTIONS[a][2])), ''),
+        'allowed': allowed,
+        'blocked': blocked,
     })
 
 
