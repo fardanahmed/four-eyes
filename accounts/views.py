@@ -89,6 +89,8 @@ def expense_create(request):
         except IntegrityError:
             # The same form came twice at the same moment, and the other one is saved now. Look again, and it is found.
             form.full_clean()
+            if form.is_valid():
+                raise
         else:
             messages.success(request, 'Sent for approval.')
             return redirect('expense_detail', expense.id)

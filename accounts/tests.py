@@ -9,7 +9,7 @@ from django.contrib.auth.models import Permission
 from django.core import mail
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management import CommandError, call_command
-from django.db import connection
+from django.db import IntegrityError, connection
 from django.db.models import ProtectedError
 from django.test import TestCase, TransactionTestCase, override_settings
 from django.test.utils import CaptureQueriesContext, override_script_prefix
@@ -204,6 +204,12 @@ class PageTests(Setup):
         self.client.force_login(self.employee)
         self.client.post(reverse('expense_create'), data)
         self.assertEqual(Expenses.objects.filter(description='Parking').count(), 2)
+
+    def test_another_refusal_of_the_database_is_not_hidden(self):
+        self.client.force_login(self.employee)
+        data = {'amount': '12.40', 'date_incurred': timezone.localdate(), 'description': 'Parking'}
+        with patch('accounts.views.ExpenseForm.save', side_effect=IntegrityError), self.assertRaises(IntegrityError):
+            self.client.post(reverse('expense_create'), data)
 
     def test_the_same_claim_with_a_very_long_text_is_one_too(self):
         self.client.force_login(self.employee)

@@ -52,7 +52,7 @@ For a real start, use `python manage.py createsuperuser` instead of `demo`, and 
 python manage.py test
 ```
 
-38 tests cover the rules, two people deciding at the same moment, who sees what, the forms, a forgotten password and the admin. They run on every change, on SQLite and on PostgreSQL. One of them needs two connections at the same moment, so SQLite skips it.
+39 tests cover the rules, two people deciding at the same moment, who sees what, the forms, a forgotten password and the admin. They run on every change, on SQLite and on PostgreSQL. One of them needs two connections at the same moment, so SQLite skips it.
 
 So does a walk through the front page ([page/](page)) and the live demo in a real browser: all the roles, on a computer and a phone, in Chromium, Firefox and Safari's engine, with an accessibility scan of every page. To build and check both yourself:
 
