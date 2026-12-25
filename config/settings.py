@@ -1,9 +1,7 @@
 import os
 from pathlib import Path
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-
 
 # Without SECRET_KEY the app runs in local mode: debug pages, a throwaway key, mail printed in the terminal.
 # Setting it turns all of that off and makes HTTPS required.
@@ -11,6 +9,7 @@ SECRET_KEY = os.environ.get('SECRET_KEY')
 DEBUG = SECRET_KEY is None
 if DEBUG:
     SECRET_KEY = 'local-mode-only'
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 else:
     SECURE_SSL_REDIRECT = True
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
@@ -19,12 +18,9 @@ else:
     CSRF_COOKIE_SECURE = True
 
 ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '').split()
-
-if DEBUG:
-    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'expenses@localhost')
-
-# Application definition
+# Decides what "today" is when a receipt date is checked, and the times in the history.
+TIME_ZONE = os.environ.get('TIME_ZONE', 'UTC')
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -48,6 +44,7 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = 'config.urls'
+WSGI_APPLICATION = 'config.wsgi.application'
 
 TEMPLATES = [
     {
@@ -64,12 +61,6 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = 'config.wsgi.application'
-
-
-# Database
-# https://docs.djangoproject.com/en/5.2/ref/settings/#databases
-
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
@@ -78,56 +69,19 @@ DATABASES = {
         'OPTIONS': {'transaction_mode': 'IMMEDIATE'},
     }
 }
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-
-# Password validation
-# https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
-
+AUTH_USER_MODEL = 'accounts.CustomUser'
 AUTH_PASSWORD_VALIDATORS = [
-    {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
-    },
+    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
-
-
-# Internationalization
-# https://docs.djangoproject.com/en/5.2/topics/i18n/
-
-LANGUAGE_CODE = 'en-us'
-
-# Decides what "today" is when a receipt date is checked, and the times in the history.
-TIME_ZONE = os.environ.get('TIME_ZONE', 'UTC')
-
-USE_I18N = True
-
-USE_TZ = True
-
-
-# Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/5.2/howto/static-files/
+LOGIN_URL = 'login'
+LOGIN_REDIRECT_URL = 'expense_list'
+LOGOUT_REDIRECT_URL = 'login'
 
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-
-# Default primary key field type
-# https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
-
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
-
-# Custom user model
-AUTH_USER_MODEL = 'accounts.CustomUser'
-
-# Login/Logout URLs
-LOGIN_URL = 'login'
-LOGIN_REDIRECT_URL = 'expense_list'
-LOGOUT_REDIRECT_URL = 'login'
