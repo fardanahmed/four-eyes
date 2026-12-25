@@ -4,16 +4,16 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Four Eyes, live demo</title>
-    <meta name="description" content="An expense app where nobody can approve their own claim. Try all four roles in your browser, without an account.">
-    <link rel="canonical" href="https://fardanahmed.github.io/four-eyes/">
+    <meta name="description" content="Send in an expense, approve it and pay it back, as four different people. Runs in your browser, without an account.">
+    <link rel="canonical" href="https://fardanahmed.github.io/four-eyes/demo/">
     <meta property="og:title" content="Four Eyes, live demo">
-    <meta property="og:description" content="An expense app where nobody can approve their own claim. Try all four roles, without an account.">
+    <meta property="og:description" content="Send in an expense, approve it and pay it back, as four different people. No account needed.">
     <meta property="og:image" content="https://fardanahmed.github.io/four-eyes/og.png">
-    <meta property="og:url" content="https://fardanahmed.github.io/four-eyes/">
+    <meta property="og:url" content="https://fardanahmed.github.io/four-eyes/demo/">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="stylesheet" href="static/app.css">
+    <link rel="stylesheet" href="../static/app.css">
     <link rel="stylesheet" href="demo.css">
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%230b5d4a' d='M2 1h12v14l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5z'/%3E%3Cpath stroke='%23fff' stroke-width='1.5' fill='none' d='m5 7 2 2 4-4'/%3E%3C/svg%3E">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%230b3d42' d='M2 1h12v14l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5z'/%3E%3Cpath stroke='%23fff' stroke-width='1.5' fill='none' d='m5 7 2 2 4-4'/%3E%3C/svg%3E">
     <script src="demo.js" type="module"></script>
     <noscript><style>.badges :is(h2, ul), #start, #loading { display: none; }</style></noscript>
 </head>
@@ -26,15 +26,15 @@
                 <li><button type="button" data-email="{{ email }}" aria-pressed="false"><b>{{ first }}</b> <small>{% if permission == 'can_approve_expense' %}approves{% elif permission == 'can_reimburse_expense' %}pays{% else %}claims{% endif %}</small></button></li>
                 {% endfor %}
             </ul>
-            <p>A demo with made-up people. It runs in your browser, and what you enter stays in this tab. Reload to start over. <a href="https://github.com/fardanahmed/four-eyes">See the code</a> or <a href="https://fardanahmed.github.io/projects/four-eyes/">read about the project</a>.</p>
+            <p>A demo with made-up people. It runs in your browser, and what you enter stays in this tab. Reload to start over. <a href="../">What Four Eyes is</a>, or <a href="https://github.com/fardanahmed/four-eyes">see the code</a>.</p>
         </div>
     </section>
     <div id="app">
-        <header class="top"><div class="wrap"><span class="name">Four Eyes</span></div></header>
+        <header class="top"><div class="wrap"><a class="name" href="../">Four Eyes</a></div></header>
         <main class="wrap first">
             <noscript><p class="note error">The demo needs JavaScript. The app itself does not: the code link above shows how to run it.</p></noscript>
-            <h1>Nobody approves their own expense</h1>
-            <p>Four Eyes is an expense app where a second person has to approve every claim, and a third one pays it. Be Amir first, then pick another badge above whenever you like.</p>
+            <h1>Be Amir first, then the others</h1>
+            <p>Four Eyes is an expense app where a second person has to approve every claim, and a third person pays it. Change the person at the top whenever you like.</p>
             <button type="button" class="btn" id="start">Start the demo</button>
             <ol>
                 <li><b>Be Amir</b> and send in an expense.</li>
@@ -43,10 +43,10 @@
             </ol>
             <div id="loading"
                  data-starting="Everything is here. Starting the app: a new database, four people, six expenses."
-                 data-ready="Ready. Pick a badge."
+                 data-ready="Ready. Pick a person."
                  data-failed="The demo could not start. Reload the page to try again. It needs an up-to-date browser and about {{ megabytes }} MB of data. The code link above shows how to run it on your own computer.">
                 <progress max="{{ bytes }}" value="0" aria-label="Loading"></progress>
-                <p role="status">Loading Python and the app, about {{ megabytes }} MB. You can pick a badge already.</p>
+                <p role="status">Loading Python and the app, about {{ megabytes }} MB. You can pick a person already, it opens by itself.</p>
             </div>
             <section class="waiting" aria-labelledby="waits">
                 <h2 id="waits">Waiting when you start</h2>

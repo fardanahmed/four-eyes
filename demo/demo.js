@@ -87,6 +87,9 @@ for (const badge of badges) {
 }
 
 start.onclick = () => badges[0].click();
+// The front page opens the demo as one of the four: ?as=amir
+const as = new URLSearchParams(location.search).get('as');
+badges.find((badge) => badge.dataset.email.startsWith(`${as}@`))?.click();
 
 addEventListener('hashchange', () => {
   if (badges.some((badge) => badge.getAttribute('aria-pressed') === 'true')) show(call('visit', 'GET', here()));

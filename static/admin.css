@@ -1,0 +1,15 @@
+/* The admin of Django in the colours of the app, and always light. */
+@font-face { font-family: Gabarito; src: url(fonts/gabarito.woff2) format("woff2"); font-weight: 400 900; font-display: swap; }
+:root {
+  --primary: #a3e2d9; --primary-fg: #0b3d42; --secondary: #a3e2d9; --accent: #0b3d42;
+  --body-fg: #0b3d42; --body-bg: #fff; --body-quiet-color: #1c5257; --body-medium-color: #0b3d42; --body-loud-color: #0b3d42;
+  --header-bg: #d6f3ee; --header-color: #0b3d42; --header-link-color: #0b3d42; --header-branding-color: #0b3d42;
+  --breadcrumbs-bg: #eef2f1; --breadcrumbs-fg: #1c5257; --breadcrumbs-link-fg: #0b3d42;
+  --link-fg: #1c5257; --link-hover-color: #0b3d42; --link-selected-fg: #0b3d42;
+  --hairline-color: #cfe6e2; --border-color: #8cc9c1; --darkened-bg: #eef2f1; --selected-bg: #d6f3ee; --selected-row: #d6f3ee;
+  --error-fg: #b0150e; --message-success-bg: #d6f3ee; --message-warning-bg: #eef2f1; --message-error-bg: #fbe1dc;
+  --button-bg: #0b3d42; --button-hover-bg: #06292d; --default-button-bg: #0b3d42; --default-button-hover-bg: #06292d;
+  --close-button-bg: #1c5257; --close-button-hover-bg: #06292d; --delete-button-bg: #b0150e; --delete-button-hover-bg: #8c100a;
+  --font-family-primary: Gabarito, "Century Gothic", "Segoe UI", system-ui, sans-serif;
+}
+div.breadcrumbs a { text-decoration: underline; }

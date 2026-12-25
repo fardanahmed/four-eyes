@@ -1,43 +1,38 @@
 /* Only the frame around the app. The app keeps its own app.css. */
-.badges { background: rgb(255 255 255 / .55); border-bottom: 1px solid var(--line); }
-.badges .wrap { display: grid; gap: 0.75rem 2rem; padding-block: 1rem; }
+.badges { background: #a3e2d9; }
+.badges .wrap { display: grid; gap: 0.75rem 2rem; align-items: center; padding-block: 1rem; }
 .badges ul { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.badges li { flex: 1 1 0; max-width: 8.5rem; }
+.badges li { flex: 1 1 0; }
 .badges button {
-  position: relative; width: 100%; padding: 1.25rem 0.25rem 0.5rem;
-  background: linear-gradient(180deg, #fff, #eef8f4); border: 0; border-radius: 0.875rem; box-shadow: inset 0 0 0 1.5px var(--edge), var(--shade);
-  color: var(--ink); font: inherit; line-height: 1.3; cursor: pointer; transition: translate .18s;
+  width: 100%; padding: 0.5rem min(1rem, 2.5vw) 0.6rem; background: none; border: 1.5px solid var(--ink); border-radius: 0.6rem;
+  color: var(--ink); font: inherit; line-height: 1.25; text-align: left; cursor: pointer; transition: background .12s ease-out;
 }
-/* The slot a lanyard goes through. */
-.badges button::before {
-  content: ""; position: absolute; top: 0.5rem; left: 50%; width: 1.5rem; height: 0.3125rem; margin-left: -0.75rem;
-  background: #c4d6d0; border-radius: 1rem;
-}
-.badges button:hover { translate: 0 -2px; box-shadow: inset 0 0 0 1.5px var(--ink), var(--shade); }
+.badges button:hover { background: #fff; }
+.badges button[aria-pressed=true] { background: var(--ink); color: #fff; }
 .badges button:disabled { opacity: 0.6; cursor: default; }
-.badges button[aria-pressed=true] { background: linear-gradient(180deg, #14806a, #0a5241); box-shadow: var(--shade); color: #fff; }
 .badges b, .badges small { display: block; }
-.badges b { font-weight: 600; }
-.badges small { font-size: 0.875rem; }
-.badges p { max-width: 34rem; color: var(--soft); font-size: 0.9375rem; }
+.badges b { font-size: 1.1875rem; }
+.badges small { font-size: 0.9375rem; }
+.badges p { max-width: 36rem; font-size: 0.9375rem; }
 
 .waiting { margin-top: 2.5rem; }
 .waiting ul { margin-top: 0.75rem; }
 .waiting li { display: flex; flex-wrap: wrap; gap: 0 1rem; padding: 0.75rem 1.25rem; }
 .waiting p { flex: 1 1 9rem; }
-.waiting b { display: block; font-weight: 600; font-variant-numeric: tabular-nums; }
+.waiting b { display: block; }
 .first h1 + p { margin-top: 0.75rem; text-wrap: pretty; }
-/* The one thing to press on the first screen. */
+/* The one thing to press on the first screen, until somebody is picked. */
 #start { min-height: 3.25rem; margin-top: 1.5rem; padding-inline: 1.75rem; justify-self: start; font-size: 1.125rem; }
-#start:disabled { display: none; }
+#start:disabled, .badges:has([aria-pressed=true]) + #app #start { display: none; }
 .first ol { display: grid; gap: 0.5rem; margin-top: 1.5rem; padding-left: 1.25rem; list-style: decimal; }
 #loading { margin-top: 2rem; }
-progress { display: block; width: 100%; height: 0.75rem; margin-bottom: 0.5rem; appearance: none; background: var(--sheet); border: 0; border-radius: 1rem; overflow: hidden; }
-progress::-webkit-progress-bar { background: var(--sheet); }
-progress::-webkit-progress-value { background: var(--main); }
-progress::-moz-progress-bar { background: var(--main); }
+progress { display: block; width: 100%; height: 0.75rem; margin-bottom: 0.5rem; appearance: none; background: #fff; border: 1px solid var(--edge); border-radius: 1rem; overflow: hidden; }
+progress::-webkit-progress-bar { background: #fff; }
+progress::-webkit-progress-value { background: var(--edge); }
+progress::-moz-progress-bar { background: var(--edge); }
 progress[hidden] { display: none; }
-[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
+/* The heading takes the focus so that it is read aloud. Nothing can be done with it, so it needs no frame. */
+[tabindex="-1"]:focus { outline: none; }
 
 @media (min-width: 52rem) {
   .badges .wrap { grid-template-columns: 34rem 1fr; }
@@ -50,4 +45,7 @@ progress[hidden] { display: none; }
 @media (max-width: 44rem) {
   /* Once somebody is picked, a phone needs the room for the app. */
   .badges:has([aria-pressed=true]) :is(h2, p) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .badges button { transition: none; }
 }

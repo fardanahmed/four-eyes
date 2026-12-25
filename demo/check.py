@@ -1,5 +1,6 @@
-"""Walks through the demo in a real browser. Without --address it checks dist/."""
+"""Reads the front page and walks through the demo in a real browser. Without --address it checks dist/."""
 import argparse
+import re
 import threading
 import time
 from functools import partial
@@ -10,7 +11,8 @@ from urllib.parse import urlsplit
 from axe_playwright_python.sync_playwright import Axe
 from playwright.sync_api import expect, sync_playwright
 
-DIST = Path(__file__).resolve().parent.parent / 'dist'
+ROOT = Path(__file__).resolve().parent.parent
+DIST = ROOT / 'dist'
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -27,7 +29,7 @@ def serve():
     return f'http://127.0.0.1:{server.server_port}/'
 
 
-# Words broken in the middle, and values cut off in their field.
+# Words broken in the middle or cut off at the side, and values cut off in their field.
 UNREADABLE = r'''() => {
     const found = [], texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange();
     while (texts.nextNode()) {
@@ -36,8 +38,8 @@ UNREADABLE = r'''() => {
         for (const { 0: word, index } of text.data.matchAll(/[\p{L}\p{N}]+/gu)) {
             range.setStart(text, index);
             range.setEnd(text, index + word.length);
-            const lines = [...range.getClientRects()].filter(({ width }) => width > 1).map(({ top }) => Math.round(top));
-            if (new Set(lines).size > 1) found.push(word);
+            const parts = [...range.getClientRects()].filter(({ width }) => width > 1);
+            if (new Set(parts.map(({ top }) => Math.round(top))).size > 1 || parts.some(({ left, right }) => left < 0 || right > innerWidth)) found.push(word);
         }
     }
     const pen = document.createElement('canvas').getContext('2d');
@@ -64,12 +66,61 @@ def check(page, name, shots=None):
         page.screenshot(path=f'{shots}/{name}-{width}.png', full_page=True)
 
 
-def walk(browser, address, width, height, shots):
-    page = browser.new_page(viewport={'width': width, 'height': height})
-    requests, problems = [], []
+def watched(browser, width, height, requests):
+    """A page that remembers what it asked for and what went wrong."""
+    page, problems = browser.new_page(viewport={'width': width, 'height': height}), []
     page.on('request', lambda request: requests.append(request.url))
     page.on('console', lambda message: problems.append(message.text) if message.type == 'error' else None)
     page.on('pageerror', lambda error: problems.append(str(error)))
+    return page, problems
+
+
+def front(browser, address, width, height, shots):
+    """The slip answers to its button, and the page quotes the app and its demo word for word."""
+    requests = []
+    page, problems = watched(browser, width, height, requests)
+    page.goto(address)
+    button, slip = page.locator('.next'), page.locator('.slip')
+    names, notes = slip.locator('.line'), slip.get_by_role('status')
+    first = ['Refused. Amir can’t approve his own expense.', 'Only an approved expense can be paid.']
+    expect(names).to_have_text(['Amir Shah', ''])
+    expect(notes).to_have_text(first)
+    expect(notes.first.locator('span')).to_have_css('opacity', '1')
+    assert names.locator('s').evaluate('(name) => getComputedStyle(name, "::after").height') == '2.5px', 'The name is not struck out.'
+    check(page, 'front', shots)
+
+    time_of_day = r'\d{1,2} \w+ \d{4}, \d\d:\d\d$'
+    button.click()
+    expect(names).to_have_text(['Bilal Khan', ''])
+    expect(notes).to_have_text([re.compile(rf'^Approved\. {time_of_day}'), 'Waiting to be paid back.'])
+    expect(button).to_have_text('Let Noor from accounts pay it')
+    # The first time it plays by itself. A press is answered at once.
+    expect(notes.first.locator('span')).to_have_css('opacity', '1', timeout=1800)
+    button.press('Enter')
+    expect(names).to_have_text(['Bilal Khan', 'Noor Ahmed'])
+    expect(notes.last).to_have_text(re.compile(rf'^Paid back\. {time_of_day}'))
+    check(page, 'front-paid')
+    button.click()
+    expect(names).to_have_text(['Amir Shah', ''])
+    expect(notes).to_have_text(first)
+
+    source = ''.join((ROOT / 'accounts' / file).read_text('utf-8') for file in ['models.py', 'management/commands/demo.py'])
+    said = page.locator('q, .lost p + p, .slip .what').all_inner_texts() + [page.locator('.sum').inner_text().strip('$')]
+    assert len(said) == 6 and all(words in source for words in said), said
+    links = page.locator('.door li a').evaluate_all('(all) => all.map((link) => link.search)')
+    assert links == [f'?as={email}' for email in re.findall(r"^    \('(\w+)@", source, re.M)], links
+    page.emulate_media(reduced_motion='reduce')
+    assert not page.evaluate('document.getAnimations().length'), 'Something moves for people who asked for less of it.'
+    page.locator('img').scroll_into_view_if_needed()
+    page.wait_for_function('document.querySelector("img").naturalWidth')
+    assert not problems, problems
+    assert not [url for url in requests if '/demo/' in url], 'The demo is loaded before anybody asks for it.'
+    page.close()
+
+
+def walk(browser, address, width, height, shots):
+    requests = []
+    page, problems = watched(browser, width, height, requests)
 
     def look(name):
         check(page, name, shots)
@@ -131,12 +182,12 @@ def walk(browser, address, width, height, shots):
     page.go_back()
     expect(page.locator('.rows')).to_be_visible()
     page.get_by_role('button', name='Log out').click()
-    expect(page.get_by_role('heading', name='Nobody approves')).to_be_visible()
+    expect(page.get_by_role('heading', name='Be Amir first')).to_be_visible()
 
     # An address from somewhere else. The admin has its own sign-in, which nobody can use here.
     page.evaluate("location.hash = '/admin/'")
     page.get_by_role('button', name='Amir').click()
-    expect(page.get_by_role('heading', name='Nobody approves')).to_be_visible()
+    expect(page.get_by_role('heading', name='Be Amir first')).to_be_visible()
     expect(page.get_by_role('button', name='Amir')).to_have_attribute('aria-pressed', 'false')
 
     host = urlsplit(address).netloc
@@ -146,14 +197,27 @@ def walk(browser, address, width, height, shots):
     page.close()
 
 
+def opened_as(browser, address):
+    """The front page opens the demo as the person that was picked there."""
+    page = browser.new_page()
+    page.goto(address)
+    page.get_by_role('link', name='Be Bilal').click()
+    expect(page.get_by_role('button', name='Bilal')).to_have_attribute('aria-pressed', 'true')
+    expect(page.get_by_role('button', name='Start the demo')).to_be_hidden()
+    expect(page.locator('#app')).to_contain_text('bilal@example.com', timeout=180_000)
+    page.close()
+
+
 def shared(browser, address):
     """A link in a chat shows a title, a sentence and a picture."""
     page = browser.new_page()
-    page.goto(address)
-    tags = {name: page.locator(f'meta[property="og:{name}"]').get_attribute('content') for name in ['title', 'description', 'url', 'image']}
-    assert all(tags.values()), tags
-    picture = page.request.get(address + tags['image'].rsplit('/', 1)[1])
-    assert picture.headers['content-type'] == 'image/png', picture.status
+    for path in ['', 'demo/']:
+        page.goto(address + path)
+        tags = {name: page.locator(f'meta[property="og:{name}"]').get_attribute('content') for name in ['title', 'description', 'url', 'image']}
+        assert all(tags.values()), tags
+        assert tags['url'].endswith(f'/four-eyes/{path}'), tags
+        picture = page.request.get(address + tags['image'].rsplit('/', 1)[1])
+        assert picture.headers['content-type'] == 'image/png', picture.status
 
 
 def broken(browser, address):
@@ -162,7 +226,7 @@ def broken(browser, address):
         page = browser.new_page(viewport={'width': 390, 'height': 844})
         asked = []
         page.context.route(f'**/{file}', asked.append)
-        page.goto(address)
+        page.goto(address + 'demo/')
         badge = page.get_by_role('button', name='Amir')
         badge.click()
         while not asked:
@@ -180,11 +244,13 @@ def no_script(browser, address):
     """Nothing here works without JavaScript, so nothing here may look as if it did."""
     context = browser.new_context(viewport={'width': 280, 'height': 653}, java_script_enabled=False)
     page = context.new_page()
-    page.goto(address)
+    page.goto(address + 'demo/')
     expect(page.locator('noscript p')).to_be_in_viewport()
-    expect(page.get_by_role('button')).to_have_count(0)
     expect(page.locator('#loading')).to_be_hidden()
-    assert page.evaluate('document.documentElement.scrollWidth') <= 280
+    for path in ['demo/', '']:
+        page.goto(address + path)
+        expect(page.get_by_role('button')).to_have_count(0)
+        assert page.evaluate('document.documentElement.scrollWidth') <= 280
     context.close()
 
 
@@ -194,6 +260,8 @@ def large_letters(playwright, address, shots):
     page = browser.new_page(viewport={'width': 280, 'height': 653})
     page.goto(address)
     assert page.evaluate('getComputedStyle(document.documentElement).fontSize') == '32px'
+    check(page, 'large-front', shots)
+    page.goto(address + 'demo/')
     check(page, 'large-first', shots)
     page.get_by_role('button', name='Amir').click()
     page.get_by_role('link', name='Add an expense').click(timeout=180_000)
@@ -225,11 +293,13 @@ if __name__ == '__main__':
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         for width, height in [(1440, 900), (390, 844)]:
-            walk(browser, options.address or serve(), width, height, options.shots)
+            front(browser, options.address or serve(), width, height, options.shots)
+            walk(browser, (options.address or serve()) + 'demo/', width, height, options.shots)
         address = options.address or serve()
+        opened_as(browser, address)
         shared(browser, address)
         broken(browser, address)
         no_script(browser, address)
         browser.close()
         large_letters(playwright, address, options.shots)
-    print('The demo works.')
+    print('The front page and the demo work.')

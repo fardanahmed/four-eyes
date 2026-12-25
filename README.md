@@ -21,7 +21,7 @@ A Django app for claiming money back. Staff send in an expense, someone else app
 
 ## Try it
 
-**[Open the live demo](https://fardanahmed.github.io/four-eyes/).** Pick one of four people, then send in, approve, reject or pay. No account and no password. The first visit loads about 8 MB.
+**[Open the live demo](https://fardanahmed.github.io/four-eyes/demo/)**, or [see on one page what it is about](https://fardanahmed.github.io/four-eyes/). Pick one of four people, then send in, approve, reject or pay. No account and no password. The first visit loads about 8 MB.
 
 It is the app in this repository, not a copy. Django runs inside your browser on [Pyodide](https://pyodide.org), with its own SQLite database, so what you enter stays in your tab. [demo/browser.py](demo/browser.py) is all that sits between the page and the app.
 
@@ -52,7 +52,7 @@ python manage.py test
 
 35 tests cover the rules, two people deciding at the same moment, who sees what, the forms, a forgotten password and the admin. They run on every change.
 
-So does a walk through the live demo in a real browser: all the roles, on a computer and a phone, with an accessibility scan of every page. To build and check the demo yourself:
+So does a walk through the front page ([page/](page)) and the live demo in a real browser: all the roles, on a computer and a phone, with an accessibility scan of every page. To build and check both yourself:
 
 ```bash
 pip install -r demo/requirements.txt
@@ -69,8 +69,8 @@ Not built: receipt uploads, more than one currency, approval limits by amount, a
 
 ## Stack
 
-Python, Django 5.2 LTS, SQLite, Django templates, plain CSS. The live demo adds Pyodide and about a hundred lines of JavaScript; the app itself has none.
+Python, Django 5.2 LTS, SQLite, Django templates, plain CSS. The live demo adds Pyodide and about 150 lines of JavaScript; the app itself has none.
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). The two fonts have their own licences, which lie beside them. The photo on the front page is from the Library of Congress.

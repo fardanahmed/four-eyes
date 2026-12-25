@@ -1,4 +1,4 @@
-"""Builds the browser demo from this repository into dist/. Needs requirements.txt installed: python demo/build.py"""
+"""Builds the front page and the browser demo into dist/. Needs requirements.txt installed: python demo/build.py"""
 import base64
 import gzip
 import hashlib
@@ -18,6 +18,7 @@ from django.template import Context, Engine
 
 ROOT = Path(__file__).resolve().parent.parent
 HERE, OUT = ROOT / 'demo', ROOT / 'dist'
+DEMO = OUT / 'demo'
 sys.path.insert(0, str(ROOT))
 
 # Python for the browser: the npm package, with the checksum npm publishes for it.
@@ -31,10 +32,10 @@ def add_python():
         data = response.read()
     if base64.b64encode(hashlib.sha512(data).digest()).decode() != PYODIDE_SHA512:
         raise SystemExit('The Pyodide download does not match its checksum.')
-    (OUT / 'pyodide').mkdir()
+    (DEMO / 'pyodide').mkdir()
     with tarfile.open(fileobj=io.BytesIO(data)) as package:
         for name in PYODIDE_FILES:
-            (OUT / 'pyodide' / name).write_bytes(package.extractfile(f'package/{name}').read())
+            (DEMO / 'pyodide' / name).write_bytes(package.extractfile(f'package/{name}').read())
 
 
 def wanted(name):
@@ -45,7 +46,7 @@ def wanted(name):
 
 
 def add_app():
-    with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(OUT / 'app.zip', 'w', zipfile.ZIP_DEFLATED) as app:
+    with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(DEMO / 'app.zip', 'w', zipfile.ZIP_DEFLATED) as app:
         # tzdata: a browser has no time zones for Python to read.
         subprocess.check_call([sys.executable, '-m', 'pip', 'download', '-q', '--only-binary', ':all:', '--disable-pip-version-check',
                                '-d', folder, '-r', ROOT / 'requirements.txt', 'tzdata'])
@@ -60,7 +61,7 @@ def add_app():
         app.write(HERE / 'browser.py', 'browser.py')
 
 
-def add_page():
+def add_pages():
     from accounts.management.commands.demo import EXPENSES, PEOPLE
     names = {email.split('@')[0]: f'{first} {last}' for email, first, last, *_ in PEOPLE}
     waiting = []
@@ -68,12 +69,13 @@ def add_page():
         last_step = steps[-1][1] if steps else 'submit'
         if last_step in ('submit', 'approve'):
             waiting.append({'who': names[who], 'amount': amount, 'what': what, 'approved': last_step == 'approve'})
-    downloads = [path.read_bytes() for path in OUT.rglob('*') if path.is_file()]
+    downloads = [path.read_bytes() for path in DEMO.rglob('*') if path.is_file()]
     size = {'megabytes': round(sum(len(gzip.compress(data)) for data in downloads) / 1e6), 'bytes': sum(map(len, downloads))}
     page = Engine().from_string((HERE / 'index.html').read_text('utf-8'))
-    (OUT / 'index.html').write_text(page.render(Context({'people': PEOPLE, 'waiting': waiting, **size})), 'utf-8')
-    for name in ['demo.js', 'demo.css', 'worker.js', 'og.png']:
-        shutil.copy(HERE / name, OUT)
+    (DEMO / 'index.html').write_text(page.render(Context({'people': PEOPLE, 'waiting': waiting, **size})), 'utf-8')
+    for name in ['demo.js', 'demo.css', 'worker.js']:
+        shutil.copy(HERE / name, DEMO)
+    shutil.copytree(ROOT / 'page', OUT, dirs_exist_ok=True)
     shutil.copytree(ROOT / 'static', OUT / 'static')
 
 
@@ -81,8 +83,8 @@ if __name__ == '__main__':
     os.environ['DJANGO_SETTINGS_MODULE'] = 'config.settings'
     django.setup()
     shutil.rmtree(OUT, ignore_errors=True)
-    OUT.mkdir()
+    DEMO.mkdir(parents=True)
     add_python()
     add_app()
-    add_page()
+    add_pages()
     print(f'Built {OUT}. Any static server can show it.')
