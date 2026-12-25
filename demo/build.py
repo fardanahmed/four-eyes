@@ -53,8 +53,8 @@ def add_app():
             with zipfile.ZipFile(file) as wheel:
                 for name in filter(wanted, wheel.namelist()):
                     app.writestr(name, wheel.read(name))
-        for folder in ['accounts', 'config', 'templates']:
-            for path in sorted((ROOT / folder).rglob('*.*')):
+        for part in ['accounts', 'config', 'templates']:
+            for path in sorted((ROOT / part).rglob('*.*')):
                 if wanted(name := path.relative_to(ROOT).as_posix()):
                     app.write(path, name)
         app.write(HERE / 'browser.py', 'browser.py')
@@ -63,7 +63,11 @@ def add_app():
 def add_page():
     from accounts.management.commands.demo import EXPENSES, PEOPLE
     names = {email.split('@')[0]: f'{first} {last}' for email, first, last, *_ in PEOPLE}
-    waiting = [{'who': names[who], 'amount': amount, 'what': what, 'approved': bool(steps)} for who, amount, what, _, steps in EXPENSES if len(steps) < 2 and 'reject' not in str(steps)]
+    waiting = []
+    for who, amount, what, _, steps in EXPENSES:
+        last_step = steps[-1][1] if steps else 'submit'
+        if last_step in ('submit', 'approve'):
+            waiting.append({'who': names[who], 'amount': amount, 'what': what, 'approved': last_step == 'approve'})
     downloads = [path.read_bytes() for path in OUT.rglob('*') if path.is_file()]
     size = {'megabytes': round(sum(len(gzip.compress(data)) for data in downloads) / 1e6), 'bytes': sum(map(len, downloads))}
     page = Engine().from_string((HERE / 'index.html').read_text('utf-8'))

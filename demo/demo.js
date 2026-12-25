@@ -13,7 +13,10 @@ let last = 0;
 worker.onerror = (event) => stopped(event.message);
 worker.onmessage = ({ data }) => {
   if (data.failed) return stopped(data.failed);
-  if (data.loaded) return void (bar.value = data.loaded);
+  if (data.loaded) {
+    bar.value = data.loaded;
+    return;
+  }
   if (data.step) {
     loading.querySelector('p').textContent = loading.dataset[data.step];
     bar.hidden = data.step === 'ready';
@@ -21,7 +24,8 @@ worker.onmessage = ({ data }) => {
   }
   const { resolve, reject } = waiting.get(data.id);
   waiting.delete(data.id);
-  data.error ? reject(new Error(data.error)) : resolve(data);
+  if (data.error) reject(new Error(data.error));
+  else resolve(data);
 };
 
 /** Without the worker no badge does anything any more. */
@@ -49,8 +53,8 @@ const press = (email) => badges.forEach((badge) => badge.setAttribute('aria-pres
 const here = () => location.hash.slice(1) || '/expenses/';
 
 /** Puts a page from Django in place, the way following a link would. */
-async function show(call) {
-  const answer = await call.catch(failed);
+async function show(request) {
+  const answer = await request.catch(failed);
   if (!answer) return;
   const { url, html } = answer;
   if (/^\/(admin\/)?login\//.test(url)) {

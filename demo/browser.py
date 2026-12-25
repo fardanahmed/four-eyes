@@ -1,19 +1,16 @@
 """Runs the app inside a web page. Django's test client stands in for the network, the rest is the real thing."""
 import os
 from io import StringIO
-from zoneinfo import ZoneInfo
+from zoneinfo import available_timezones
 
 client = None
 
 
 def start(time_zone):
     global client
-    try:
-        ZoneInfo(time_zone)
-    except Exception:
-        time_zone = 'UTC'
     os.environ.update(
-        DJANGO_SETTINGS_MODULE='config.settings', ALLOWED_HOSTS='localhost', TIME_ZONE=time_zone,
+        DJANGO_SETTINGS_MODULE='config.settings', ALLOWED_HOSTS='localhost',
+        TIME_ZONE=time_zone if time_zone in available_timezones() else 'UTC',
         # The browser's event loop is always running. There is one thread, so nothing can get in between.
         DJANGO_ALLOW_ASYNC_UNSAFE='1',
     )
