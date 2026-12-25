@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Count, Sum
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -80,16 +80,18 @@ def expense_create(request):
     if staff is None:
         messages.error(request, 'Your account has no staff profile yet. Ask an administrator to add one.')
         return redirect('expense_list')
-    form = ExpenseForm(request.POST or None)
+    form = ExpenseForm(request.POST or None, instance=Expenses(staff=staff))
     if request.method == 'POST' and form.is_valid():
-        with transaction.atomic():
-            # A double click sends the same form twice. One claim is one payment.
-            if staff.expenses.filter(**form.cleaned_data).exclude(status='rejected').exists():
-                form.add_error(None, 'You already sent this one in. If it is a second one, say so in “What was it for?”.')
-            else:
-                form.instance.staff = staff
+        try:
+            with transaction.atomic():
                 expense = form.save()
                 expense.events.create(actor=request.user, action='submit')
-                messages.success(request, 'Sent for approval.')
-                return redirect('expense_detail', expense.id)
+        except IntegrityError:
+            # The same form came twice at the same moment, and the other one is saved now. Look again, and it is found.
+            form.full_clean()
+            if form.is_valid():
+                raise
+        else:
+            messages.success(request, 'Sent for approval.')
+            return redirect('expense_detail', expense.id)
     return render(request, 'expense_form.html', {'form': form})

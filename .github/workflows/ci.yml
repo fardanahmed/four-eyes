@@ -11,6 +11,13 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:19-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres -h 127.0.0.1" --health-interval 2s --health-retries 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -20,6 +27,14 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py test
+      - name: The same tests on PostgreSQL
+        env:
+          PGDATABASE: postgres
+          PGHOST: localhost
+          PGUSER: postgres
+        run: |
+          pip install "psycopg[binary]"
+          python manage.py test
       - name: Production settings
         env:
           SECRET_KEY: only-for-this-check-0123456789-abcdefghijklmnopqrstuvwxyz
@@ -36,7 +51,7 @@ jobs:
           cache: pip
           cache-dependency-path: '**/requirements.txt'
       - run: pip install -r requirements.txt -r demo/requirements.txt
-      - run: playwright install --with-deps --only-shell chromium
+      - run: playwright install --with-deps --only-shell chromium firefox webkit
       - run: python demo/build.py
       - run: python demo/check.py
       - uses: actions/upload-pages-artifact@v5
@@ -65,6 +80,6 @@ jobs:
           cache: pip
           cache-dependency-path: '**/requirements.txt'
       - run: pip install -r demo/requirements.txt
-      - run: playwright install --with-deps --only-shell chromium
+      - run: playwright install --with-deps --only-shell chromium firefox webkit
       - name: Walk through the published demo
         run: python demo/check.py --address "${{ steps.deploy.outputs.page_url }}"

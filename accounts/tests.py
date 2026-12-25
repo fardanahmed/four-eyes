@@ -1,18 +1,21 @@
 import re
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 from io import StringIO
+from unittest import skipUnless
 from unittest.mock import patch
 
 from django.contrib.auth.models import Permission
 from django.core import mail
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management import CommandError, call_command
-from django.db import connection
+from django.db import IntegrityError, connection
 from django.db.models import ProtectedError
-from django.test import TestCase, override_settings
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.test.utils import CaptureQueriesContext, override_script_prefix
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.crypto import get_random_string
 
 from .models import Customer, CustomUser, Expenses, Staff, StaleExpense
 
@@ -168,12 +171,12 @@ class PageTests(Setup):
         self.assertEqual(self.page(self.approver, status='nonsense').status_code, 200)
 
     def test_a_long_list_comes_in_pages(self):
-        for _ in range(25):
-            self.claim(self.employee)
+        for more in range(25):
+            self.claim(self.employee, 100 + more)
         self.press(self.approver, 'approve')
         first = self.page(self.employee, status='pending')
         self.assertNotContains(first, 'Older')
-        self.claim(self.employee)
+        self.claim(self.employee, 200)
         first = self.page(self.employee, status='pending')
         self.assertEqual(len(first.context['page']), 25)
         self.assertContains(first, '<a href="?status=pending&page=2">Older</a>', html=True)
@@ -201,6 +204,29 @@ class PageTests(Setup):
         self.client.force_login(self.employee)
         self.client.post(reverse('expense_create'), data)
         self.assertEqual(Expenses.objects.filter(description='Parking').count(), 2)
+
+    def test_another_refusal_of_the_database_is_not_hidden(self):
+        self.client.force_login(self.employee)
+        data = {'amount': '12.40', 'date_incurred': timezone.localdate(), 'description': 'Parking'}
+        with patch('accounts.views.ExpenseForm.save', side_effect=IntegrityError), self.assertRaises(IntegrityError):
+            self.client.post(reverse('expense_create'), data)
+
+    def test_the_same_claim_with_a_very_long_text_is_one_too(self):
+        self.client.force_login(self.employee)
+        # Random letters, so that nothing can make them short.
+        data = {'amount': '12.40', 'date_incurred': timezone.localdate(), 'description': get_random_string(20_000)}
+        self.client.post(reverse('expense_create'), data)
+        self.assertContains(self.client.post(reverse('expense_create'), data), 'already sent this one in')
+        self.assertEqual(Expenses.objects.filter(amount='12.40').count(), 1)
+
+    def test_a_claim_entered_twice_in_the_admin_is_refused(self):
+        self.client.force_login(CustomUser.objects.create_superuser('boss@example.com', 'test-pass-1'))
+        again = {
+            'staff': self.employee.staff_profile.pk, 'amount': '25.00', 'date_incurred': date(2025, 2, 1), 'description': 'Taxi',
+            'events-TOTAL_FORMS': 0, 'events-INITIAL_FORMS': 0,
+        }
+        self.assertContains(self.client.post(reverse('admin:accounts_expenses_add'), again), 'already sent this one in')
+        self.assertEqual(Expenses.objects.count(), 1)
 
     def test_bad_input_is_refused(self):
         self.client.force_login(self.employee)
@@ -235,6 +261,38 @@ class PageTests(Setup):
         self.expense.description = '<script>alert(1)</script>'
         self.expense.save()
         self.assertNotContains(self.page(self.approver, 'expense_detail', self.expense.id), '<script>alert')
+
+
+@skipUnless(connection.vendor == 'postgresql', 'SQLite lets one write at a time.')
+class SameMomentTests(TransactionTestCase):
+    def test_a_claim_that_is_half_saved_counts(self):
+        user = Setup.person('employee')
+        self.client.force_login(user)
+        claim = {'amount': '12.40', 'date_incurred': timezone.localdate(), 'description': 'Parking'}
+
+        def send():
+            try:
+                return self.client.post(reverse('expense_create'), claim)
+            finally:
+                connection.close()
+
+        other = connection.copy()
+        other.set_autocommit(False)
+        other.cursor().execute(
+            'INSERT INTO accounts_expenses (staff_id, amount, date_incurred, description, status, created_at, updated_at)'
+            " VALUES (%s, %s, %s, %s, 'pending', now(), now())", [user.staff_profile.pk, *claim.values()],
+        )
+        with ThreadPoolExecutor() as pool, connection.cursor() as cursor:
+            answer = pool.submit(send)
+            waits = False
+            while not (waits or answer.done()):
+                cursor.execute('SELECT FROM pg_locks WHERE NOT granted')
+                waits = bool(cursor.fetchall())
+            other.commit()
+            other.close()
+        self.assertTrue(waits, 'The second claim did not wait for the first.')
+        self.assertContains(answer.result(), 'already sent this one in')
+        self.assertEqual(Expenses.objects.count(), 1)
 
 
 class AccountTests(Setup):

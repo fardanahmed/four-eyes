@@ -69,6 +69,9 @@ DATABASES = {
         'OPTIONS': {'transaction_mode': 'IMMEDIATE'},
     }
 }
+if 'PGDATABASE' in os.environ:
+    # The driver of PostgreSQL reads PGHOST, PGUSER and PGPASSWORD by itself.
+    DATABASES['default'] = {'ENGINE': 'django.db.backends.postgresql', 'NAME': os.environ['PGDATABASE']}
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 AUTH_USER_MODEL = 'accounts.CustomUser'
