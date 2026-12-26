@@ -53,6 +53,18 @@ UNREADABLE = r'''() => {
     return found;
 }'''
 
+# What a finger misses: under 44 px wide or high. Asked above and below the middle, because links in two lines can cover each other.
+SMALL = '''() => {
+    const found = [...document.querySelectorAll('a:not(.badges p a), button, input:not([type=hidden]), select, textarea')].filter((each) => {
+        if (!each.checkVisibility()) return false;
+        each.scrollIntoView({ block: 'center' });
+        const { left, top, width, height } = each.getClientRects()[0];
+        return width < 43.5 || [-21.5, 21.5].some((away) => !each.contains(document.elementFromPoint(left + width / 2, top + height / 2 + away)));
+    });
+    scrollTo(0, 0);
+    return found.map((each) => each.innerText || each.id);
+}'''
+
 
 def check(page, name, shots=None):
     width = page.viewport_size['width']
@@ -62,6 +74,9 @@ def check(page, name, shots=None):
     assert wide <= 0, f'{name} is {wide} px too wide at {width}'
     unreadable = page.evaluate(UNREADABLE)
     assert not unreadable, f'{name} at {width}: {unreadable}'
+    if width < 600:
+        small = page.evaluate(SMALL)
+        assert not small, f'{name} at {width}, too small for a finger: {small}'
     if shots:
         page.screenshot(path=f'{shots}/{name}-{width}.png', full_page=True)
 
