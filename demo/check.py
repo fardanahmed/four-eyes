@@ -289,6 +289,16 @@ def still(browser, address, width):
     page.close()
 
 
+def other_letters(browser, address):
+    """Gabarito has no Urdu. What stands in for it must leave those letters to the fonts behind it, or they stay as they are for good."""
+    page = browser.new_page()
+    for path in ['', 'demo/']:
+        page.goto(address + path)
+        drawn = page.evaluate("""document.fonts.load('1em "Gabarito stand-in"', 'کاغذşж').then((faces) => faces.length)""")
+        assert not drawn, f'On /{path} the stand-in draws letters that Gabarito does not have.'
+    page.close()
+
+
 def large_letters(playwright, address, shots):
     """An old narrow phone, letters set twice as large in the browser, and somebody who writes Urdu."""
     browser = playwright.chromium.launch(args=['--blink-settings=defaultFontSize=32'])
@@ -337,6 +347,7 @@ if __name__ == '__main__':
         no_script(browser, address)
         for width in [360, 390, 412]:
             still(browser, address, width)
+        other_letters(browser, address)
         browser.close()
         for engine in [playwright.firefox, playwright.webkit]:
             print(engine.name, end=' ')
