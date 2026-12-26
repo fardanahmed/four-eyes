@@ -26,7 +26,7 @@ h1 { font-size: min(13vw, clamp(1.875rem, 1.5rem + 1.5vw, 2.6rem)); font-weight:
 h2 { font-size: 1.1875rem; font-weight: 700; }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
 /* A finger needs 44 px. */
-.top a, main > a, .pages a, .form a { padding-block: 13px; }
+.top a, main > a, .pages a, .form a, .gate p a { padding-block: 13px; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 /* Space at the sides is in px: with large letters the room goes to the words. */
 .wrap { width: min(70rem, 100% - 32px); margin-inline: auto; }
