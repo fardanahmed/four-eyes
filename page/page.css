@@ -1,5 +1,8 @@
 /* Turquoise carries the first screen and one more section. Red is only a refusal, pen blue only a step that counts. */
 @font-face { font-family: Gabarito; src: url(static/fonts/gabarito.woff2) format("woff2"); font-weight: 400 900; font-display: swap; }
+/* Shown until Gabarito is here. Arial in this size takes the same room, so nothing jumps when the letters change. Android has no Arial, and its own letters fit as they are. */
+@font-face { font-family: "Gabarito stand-in"; src: local("Arial"), local("ArialMT"), local("Liberation Sans"); font-weight: 400; size-adjust: 97.5%; ascent-override: 96.4%; descent-override: 26.6%; line-gap-override: 0%; }
+@font-face { font-family: "Gabarito stand-in"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"); font-weight: 700; size-adjust: 93.5%; ascent-override: 100.6%; descent-override: 27.8%; line-gap-override: 0%; }
 @font-face { font-family: Signature; src: url(signature.woff2) format("woff2"); font-display: block; }
 :root {
   color-scheme: light;
@@ -15,7 +18,7 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   background: var(--ground); color: var(--ink); -webkit-font-smoothing: antialiased;
-  font: 1.1875rem/1.5 Gabarito, "Century Gothic", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  font: 1.1875rem/1.5 Gabarito, "Gabarito stand-in", "Century Gothic", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums;
 }
 h1, h2 { line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
 h2 { font-size: clamp(1.75rem, 3vw, 2.6rem); }

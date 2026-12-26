@@ -267,6 +267,27 @@ def no_script(browser, address):
     context.close()
 
 
+def still(browser, address, width):
+    """The real letters come after the first picture of the page. Nothing may jump when they do."""
+    page, held = browser.new_page(viewport={'width': width, 'height': 844}), []
+    page.route('**/*.woff2', held.append)
+    page.goto(address, wait_until='commit')
+    page.wait_for_function('performance.getEntriesByName("first-contentful-paint").length')
+    page.route('**/*.woff2', lambda route: route.continue_())
+    for route in held:
+        route.continue_()
+    page.wait_for_load_state()
+    jump = page.evaluate('''async () => {
+        await document.fonts.ready;
+        let sum = 0;
+        new PerformanceObserver((list) => list.getEntries().forEach(({ value }) => { sum += value; })).observe({ type: 'layout-shift', buffered: true });
+        await new Promise((done) => setTimeout(done, 500));
+        return sum;
+    }''')
+    assert held and jump < 0.05, f'The page jumps by {jump} at {width}.'
+    page.close()
+
+
 def large_letters(playwright, address, shots):
     """An old narrow phone, letters set twice as large in the browser, and somebody who writes Urdu."""
     browser = playwright.chromium.launch(args=['--blink-settings=defaultFontSize=32'])
@@ -313,6 +334,8 @@ if __name__ == '__main__':
         shared(browser, address)
         broken(browser, address)
         no_script(browser, address)
+        for width in [360, 390, 412]:
+            still(browser, address, width)
         browser.close()
         for engine in [playwright.firefox, playwright.webkit]:
             print(engine.name, end=' ')

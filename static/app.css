@@ -1,5 +1,8 @@
 /* White paper on a pale turquoise ground. Pen blue is a step that counts, red is a refusal. Nothing else has a colour of its own. */
 @font-face { font-family: Gabarito; src: url(fonts/gabarito.woff2) format("woff2"); font-weight: 400 900; font-display: swap; }
+/* Shown until Gabarito is here. Arial in this size takes the same room, so nothing jumps when the letters change. Android has no Arial, and its own letters fit as they are. */
+@font-face { font-family: "Gabarito stand-in"; src: local("Arial"), local("ArialMT"), local("Liberation Sans"); font-weight: 400; size-adjust: 97.5%; ascent-override: 96.4%; descent-override: 26.6%; line-gap-override: 0%; }
+@font-face { font-family: "Gabarito stand-in"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"); font-weight: 700; size-adjust: 93.5%; ascent-override: 100.6%; descent-override: 27.8%; line-gap-override: 0%; }
 :root {
   color-scheme: light;
   --ground: #d6f3ee;
@@ -13,7 +16,7 @@
 * { box-sizing: border-box; }
 body {
   margin: 0; min-height: 100vh; background: var(--ground); color: var(--ink);
-  font: 1.0625rem/1.5 Gabarito, "Century Gothic", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  font: 1.0625rem/1.5 Gabarito, "Gabarito stand-in", "Century Gothic", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums;
 }
 h1, h2, p, dl, dd, ol, ul { margin: 0; padding: 0; }
 ol, ul { list-style: none; }
