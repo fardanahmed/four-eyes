@@ -87,6 +87,8 @@ def front(browser, address, width, height, shots):
     expect(notes).to_have_text(first)
     expect(notes.first.locator('span')).to_have_css('opacity', '1')
     assert names.locator('s').evaluate('(name) => parseFloat(getComputedStyle(name, "::after").height) > 0'), 'The name is not struck out.'
+    box = button.bounding_box()
+    assert box['y'] + box['height'] <= min(height, 760), 'The main button is not on the first screen.'
     check(page, 'front', shots)
 
     time_of_day = r'\d{1,2} \w+ \d{4}, \d\d:\d\d$'
