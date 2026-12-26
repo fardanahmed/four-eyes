@@ -226,10 +226,13 @@ def walk(browser, address, width, height, shots):
 
 
 def opened_as(browser, address):
-    """The front page opens the demo as the person that was picked there."""
+    """The front page says how much the demo loads, and opens it as the person that was picked there."""
     page = browser.new_page()
     page.goto(address)
+    said = page.locator('.door .small').inner_text()
     page.get_by_role('link', name='Be Bilal').click()
+    size = re.search(r'about \d+ MB', page.locator('#loading').get_attribute('data-failed'))[0]
+    assert size in said, f'The demo loads {size}. The front page says: {said}'
     expect(page.get_by_role('button', name='Bilal')).to_have_attribute('aria-pressed', 'true')
     expect(page.get_by_role('button', name='Start the demo')).to_be_hidden()
     expect(page.locator('#app')).to_contain_text('bilal@example.com', timeout=180_000)
