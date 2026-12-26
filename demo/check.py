@@ -277,14 +277,15 @@ def still(browser, address, width):
     for route in held:
         route.continue_()
     page.wait_for_load_state()
-    jump = page.evaluate('''async () => {
+    came, jump = page.evaluate('''async () => {
         await document.fonts.ready;
         let sum = 0;
         new PerformanceObserver((list) => list.getEntries().forEach(({ value }) => { sum += value; })).observe({ type: 'layout-shift', buffered: true });
         await new Promise((done) => setTimeout(done, 500));
-        return sum;
+        return [document.fonts.check('1em Gabarito, Signature'), sum];
     }''')
-    assert held and jump < 0.05, f'The page jumps by {jump} at {width}.'
+    assert held and came, f'The real letters never came at {width}, so nothing could jump.'
+    assert jump < 0.05, f'The page jumps by {jump} at {width}.'
     page.close()
 
 
