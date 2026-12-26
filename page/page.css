@@ -133,7 +133,7 @@ figcaption { margin-top: 0.75rem; color: var(--soft); font-size: 1rem; line-heig
   .first { display: flex; flex-direction: column; align-items: start; padding-block: 1.75rem 3rem; }
   .say h1 { font-size: min(13vw, clamp(2.1rem, 10.4vw, 4rem)); }
   .say p { margin-top: 1rem; }
-  .slip { margin-top: 1.75rem; rotate: none; }
+  .slip { order: 1; margin-top: 1.75rem; rotate: none; } /* the button comes before the slip, so it is on a phone's first screen */
   .next { margin-top: 1.25rem; }
   .door .wrap, .rules dl div, .end .wrap { grid-template-columns: minmax(0, 1fr); }
   .moment { display: block; }
