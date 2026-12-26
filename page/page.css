@@ -1,5 +1,8 @@
 /* Turquoise carries the first screen and one more section. Red is only a refusal, pen blue only a step that counts. */
 @font-face { font-family: Gabarito; src: url(static/fonts/gabarito.woff2) format("woff2"); font-weight: 400 900; font-display: swap; }
+/* Shown until Gabarito is here. Arial in this size takes the same room, so nothing jumps when the letters change. Android has no Arial, and its own letters fit as they are. The range is what Gabarito has: Urdu, for example, goes to the fonts behind it. */
+@font-face { font-family: "Gabarito stand-in"; src: local("Arial"), local("ArialMT"), local("Liberation Sans"); font-weight: 400; size-adjust: 97.5%; ascent-override: 96.4%; descent-override: 26.6%; line-gap-override: 0%; unicode-range: U+0-FF, U+2013-2014, U+2018-201E, U+2022, U+2026, U+20AC, U+2122; }
+@font-face { font-family: "Gabarito stand-in"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"); font-weight: 700; size-adjust: 93.5%; ascent-override: 100.6%; descent-override: 27.8%; line-gap-override: 0%; unicode-range: U+0-FF, U+2013-2014, U+2018-201E, U+2022, U+2026, U+20AC, U+2122; }
 @font-face { font-family: Signature; src: url(signature.woff2) format("woff2"); font-display: block; }
 :root {
   color-scheme: light;
@@ -15,12 +18,13 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   background: var(--ground); color: var(--ink); -webkit-font-smoothing: antialiased;
-  font: 1.1875rem/1.5 Gabarito, "Century Gothic", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  font: 1.1875rem/1.5 Gabarito, "Gabarito stand-in", "Century Gothic", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums;
 }
 h1, h2 { line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
 h2 { font-size: clamp(1.75rem, 3vw, 2.6rem); }
 p, dt, dd { text-wrap: pretty; }
-a { color: inherit; font-weight: 700; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+/* A finger needs 44 px. In a line of text this room above and below moves nothing. */
+a { padding-block: 13px; color: inherit; font-weight: 700; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
 ul { list-style: none; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .wrap { max-width: 90rem; margin: 0 auto; padding-inline: 3.5rem; }
@@ -34,7 +38,7 @@ ul { list-style: none; }
 section { padding-block: 5.25rem 5.5rem; }
 
 header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1.5rem; padding-top: 1.75rem; }
-nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.6rem; }
+nav { display: flex; flex-wrap: wrap; column-gap: 1.6rem; margin-block: -13px; }
 nav a { font-weight: 400; text-decoration: none; }
 nav a:hover { text-decoration: underline 1px; }
 
@@ -113,11 +117,11 @@ nav a:hover { text-decoration: underline 1px; }
 .end { padding-bottom: 3.5rem; background: var(--plain); }
 .end .wrap { display: grid; grid-template-columns: minmax(0, 25rem) minmax(0, 1fr); gap: 2.75rem 7.5rem; align-items: center; }
 .why p { max-width: 30em; margin-top: 1rem; font-size: 1.25rem; line-height: 1.45; }
-.why .links { display: flex; flex-wrap: wrap; gap: 0.75rem 1.6rem; align-items: center; margin-top: 1.75rem; font-size: inherit; }
-.why .maker { max-width: none; margin-top: 2.25rem; padding-top: 1.5rem; border-top: 1px solid var(--edge); font-size: 1.5rem; font-weight: 700; line-height: 1.3; }
+.why .links { display: flex; flex-wrap: wrap; column-gap: 1.6rem; align-items: center; margin-top: 1.75rem; font-size: inherit; }
+.why .maker { max-width: none; margin-top: 2.25rem; padding-top: 1rem; border-top: 1px solid var(--edge); font-size: 1.5rem; font-weight: 700; line-height: 3rem; }
 .maker a:last-child, .rules dl + p a { white-space: nowrap; }
 @media (min-width: 22em) { .maker a { white-space: nowrap; } }
-.why .small { margin-top: 0.6rem; font-size: 1.0625rem; }
+.why .small { margin-top: 0; font-size: 1.0625rem; }
 figure { order: -1; max-width: 26rem; }
 figure div { overflow: hidden; }
 /* A little larger than its frame: the edges of the old print stay outside. */
@@ -128,6 +132,8 @@ figure p {
   box-shadow: 0 1px 0 rgb(0 0 0 / .25), 0 0.3rem 0.4rem -0.25rem rgb(0 0 0 / .45); font-size: 1.125rem; font-weight: 700; line-height: 1.3;
 }
 figcaption { margin-top: 0.75rem; color: var(--soft); font-size: 1rem; line-height: 1.45; }
+/* The line under it would otherwise lie over part of the link, and a finger would miss. */
+figcaption a { position: relative; }
 
 @media (max-width: 60em) {
   .first { display: flex; flex-direction: column; align-items: start; padding-block: 1.75rem 3rem; }
@@ -146,7 +152,7 @@ figcaption { margin-top: 0.75rem; color: var(--soft); font-size: 1rem; line-heig
   .wrap { padding-inline: 1.125rem; }
   section { padding-block: 3.5rem; }
   header { padding-top: 1rem; }
-  nav { column-gap: 1rem; font-size: 1rem; }
+  nav { column-gap: 0.75rem; font-size: 1rem; }
   .say p { margin-top: 0.6rem; font-size: 1.1875rem; }
   .slip { margin-top: 1.25rem; padding: 1.1rem 1.1rem 1.2rem; }
   .bill { display: block; }
@@ -168,3 +174,5 @@ figcaption { margin-top: 0.75rem; color: var(--soft); font-size: 1rem; line-heig
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition: none !important; animation: none !important; }
 }
+/* Up to 384 px the menu keeps a line of its own. Without this it moves up beside the name when Gabarito arrives on an Android phone. */
+@media (max-width: 24em) { nav { flex-basis: 100%; } }

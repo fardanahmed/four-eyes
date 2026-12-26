@@ -92,7 +92,7 @@ class Expenses(models.Model):
         ('pending', 'Pending'),
         ('approved', 'Approved'),
         ('rejected', 'Rejected'),
-        ('reimbursed', 'Reimbursed'),
+        ('reimbursed', 'Paid back'),
     ]
 
     # PROTECT: removing a person or a customer must not change what was claimed.
@@ -175,7 +175,7 @@ class ExpenseEvent(models.Model):
         ('submit', 'Submitted'),
         ('approve', 'Approved'),
         ('reject', 'Rejected'),
-        ('reimburse', 'Reimbursed'),
+        ('reimburse', 'Paid back'),
     ]
 
     expense = models.ForeignKey(Expenses, on_delete=models.CASCADE, related_name='events')

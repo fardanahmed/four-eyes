@@ -53,6 +53,18 @@ UNREADABLE = r'''() => {
     return found;
 }'''
 
+# What a finger misses: under 44 px wide or high. Asked above and below the middle, because links in two lines can cover each other.
+SMALL = '''() => {
+    const found = [...document.querySelectorAll('a:not(.badges p a), button, input:not([type=hidden]), select, textarea')].filter((each) => {
+        if (!each.checkVisibility()) return false;
+        each.scrollIntoView({ block: 'center' });
+        const { left, top, width, height } = each.getClientRects()[0];
+        return width < 43.5 || [-21.5, 21.5].some((away) => !each.contains(document.elementFromPoint(left + width / 2, top + height / 2 + away)));
+    });
+    scrollTo(0, 0);
+    return found.map((each) => each.innerText || each.id);
+}'''
+
 
 def check(page, name, shots=None):
     width = page.viewport_size['width']
@@ -62,6 +74,9 @@ def check(page, name, shots=None):
     assert wide <= 0, f'{name} is {wide} px too wide at {width}'
     unreadable = page.evaluate(UNREADABLE)
     assert not unreadable, f'{name} at {width}: {unreadable}'
+    if width < 600:
+        small = page.evaluate(SMALL)
+        assert not small, f'{name} at {width}, too small for a finger: {small}'
     if shots:
         page.screenshot(path=f'{shots}/{name}-{width}.png', full_page=True)
 
@@ -181,8 +196,8 @@ def walk(browser, address, width, height, shots):
     expect(approved).to_have_attribute('aria-current', 'true')
     page.get_by_role('link', name='Train to the workshop').click()
     page.get_by_role('button', name='as paid back').click()
-    expect(page.get_by_role('status')).to_have_text('Reimbursed.')
-    expect(page.locator('.history li')).to_have_count(3)
+    expect(page.get_by_role('status')).to_have_text('Paid back.')
+    expect(page.locator('.history b')).to_have_text(['Submitted', 'Approved', 'Paid back'])
     look('paid')
 
     # She entered this one for Sana, so she can't pay it either.
@@ -211,10 +226,13 @@ def walk(browser, address, width, height, shots):
 
 
 def opened_as(browser, address):
-    """The front page opens the demo as the person that was picked there."""
+    """The front page says how much the demo loads, and opens it as the person that was picked there."""
     page = browser.new_page()
     page.goto(address)
+    said = page.locator('.door .small').inner_text()
     page.get_by_role('link', name='Be Bilal').click()
+    size = re.search(r'about \d+ MB', page.locator('#loading').get_attribute('data-failed'))[0]
+    assert size in said, f'The demo loads {size}. The front page says: {said}'
     expect(page.get_by_role('button', name='Bilal')).to_have_attribute('aria-pressed', 'true')
     expect(page.get_by_role('button', name='Start the demo')).to_be_hidden()
     expect(page.locator('#app')).to_contain_text('bilal@example.com', timeout=180_000)
@@ -267,6 +285,38 @@ def no_script(browser, address):
     context.close()
 
 
+def still(browser, address, width):
+    """The real letters come after the first picture of the page. Nothing may jump when they do."""
+    page, held = browser.new_page(viewport={'width': width, 'height': 844}), []
+    page.route('**/*.woff2', held.append)
+    page.goto(address, wait_until='commit')
+    page.wait_for_function('performance.getEntriesByName("first-contentful-paint").length')
+    page.route('**/*.woff2', lambda route: route.continue_())
+    for route in held:
+        route.continue_()
+    page.wait_for_load_state()
+    came, jump = page.evaluate('''async () => {
+        await document.fonts.ready;
+        let sum = 0;
+        new PerformanceObserver((list) => list.getEntries().forEach(({ value }) => { sum += value; })).observe({ type: 'layout-shift', buffered: true });
+        await new Promise((done) => setTimeout(done, 500));
+        return [document.fonts.check('1em Gabarito, Signature'), sum];
+    }''')
+    assert held and came, f'The real letters never came at {width}, so nothing could jump.'
+    assert jump < 0.05, f'The page jumps by {jump} at {width}.'
+    page.close()
+
+
+def other_letters(browser, address):
+    """Gabarito has no Urdu. What stands in for it must leave those letters to the fonts behind it, or they stay as they are for good."""
+    page = browser.new_page()
+    for path in ['', 'demo/']:
+        page.goto(address + path)
+        drawn = page.evaluate("""document.fonts.load('1em "Gabarito stand-in"', 'کاغذşж').then((faces) => faces.length)""")
+        assert not drawn, f'On /{path} the stand-in draws letters that Gabarito does not have.'
+    page.close()
+
+
 def large_letters(playwright, address, shots):
     """An old narrow phone, letters set twice as large in the browser, and somebody who writes Urdu."""
     browser = playwright.chromium.launch(args=['--blink-settings=defaultFontSize=32'])
@@ -313,6 +363,9 @@ if __name__ == '__main__':
         shared(browser, address)
         broken(browser, address)
         no_script(browser, address)
+        for width in [360, 389, 390, 412]:
+            still(browser, address, width)
+        other_letters(browser, address)
         browser.close()
         for engine in [playwright.firefox, playwright.webkit]:
             print(engine.name, end=' ')

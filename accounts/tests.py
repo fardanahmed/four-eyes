@@ -170,6 +170,9 @@ class PageTests(Setup):
         self.assertContains(self.page(self.approver, 'expense_detail', self.claim(self.approver).id), 'your own expense')
         self.press(self.approver, 'approve')
         self.assertContains(self.page(self.approver, 'expense_detail', self.expense.id), 'Approved. Waiting to be paid back.')
+        self.press(self.payer, 'reimburse')
+        # The same words in the message, on the stamp and in the history.
+        self.assertContains(self.page(self.payer, 'expense_detail', self.expense.id), 'Paid back', 3)
 
     def test_filter_and_totals(self):
         self.claim(self.employee, '10.50')
