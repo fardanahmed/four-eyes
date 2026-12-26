@@ -345,7 +345,7 @@ if __name__ == '__main__':
         shared(browser, address)
         broken(browser, address)
         no_script(browser, address)
-        for width in [360, 390, 412]:
+        for width in [360, 389, 390, 412]:
             still(browser, address, width)
         other_letters(browser, address)
         browser.close()
