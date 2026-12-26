@@ -181,8 +181,8 @@ def walk(browser, address, width, height, shots):
     expect(approved).to_have_attribute('aria-current', 'true')
     page.get_by_role('link', name='Train to the workshop').click()
     page.get_by_role('button', name='as paid back').click()
-    expect(page.get_by_role('status')).to_have_text('Reimbursed.')
-    expect(page.locator('.history li')).to_have_count(3)
+    expect(page.get_by_role('status')).to_have_text('Paid back.')
+    expect(page.locator('.history b')).to_have_text(['Submitted', 'Approved', 'Paid back'])
     look('paid')
 
     # She entered this one for Sana, so she can't pay it either.
